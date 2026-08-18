@@ -1,0 +1,80 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# GovFlow — Python Backend & AI Engine Requirements
+# AI-Powered Government Document Management System (SIH Project)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Web Framework & API Server ────────────────────────────────────────────────
+fastapi==0.111.1               # High-performance async web framework
+uvicorn[standard]==0.30.1      # ASGI server for FastAPI
+python-multipart==0.0.9        # Form data & multi-part file upload support
+
+# ── Database & ORM ───────────────────────────────────────────────────────────
+sqlalchemy==2.0.31             # Python SQL toolkit & Object Relational Mapper
+alembic==1.13.2                # Database migration tool for SQLAlchemy
+psycopg2-binary==2.9.9         # PostgreSQL database adapter
+redis==5.0.7                   # Redis client for caching, sessions & rate limiting
+
+# ── Authentication, Security & Cryptography ──────────────────────────────────
+python-jose[cryptography]==3.3.0   # JWT token generation & verification
+passlib[bcrypt]==1.7.4             # Password hashing algorithms
+python-dotenv==1.0.1               # Environment variable management (.env)
+cryptography==43.0.0               # Low-level cryptographic primitives
+pyotp==2.9.0                       # Time-based One-Time Password (TOTP / 2FA)
+
+# ── AI, Large Language Models & Vector Search ─────────────────────────────────
+google-generativeai==0.7.2     # Google Gemini API for document understanding & RAG
+openai==1.40.0                 # OpenAI GPT-4o fallback integration
+transformers==4.43.3           # Hugging Face state-of-the-art NLP models
+torch==2.3.1                   # PyTorch deep learning framework
+sentence-transformers==3.0.1   # Multilingual semantic embeddings for duplicate detection
+faiss-cpu==1.8.0               # High-speed vector similarity search engine
+
+# ── OCR & Document Parsing ────────────────────────────────────────────────────
+pytesseract==0.3.10            # Tesseract OCR engine wrapper
+Pillow==10.4.0                 # Image manipulation & canvas processing
+pdf2image==1.17.0              # Converts PDF pages into PIL image objects
+pypdf==4.3.1                   # Pure-Python PDF extraction library
+python-docx==1.1.2             # Microsoft Word (.docx) document parsing
+openpyxl==3.1.5                # Excel (.xlsx) spreadsheet processing
+easyocr==1.7.1                 # Multi-lingual OCR for English, Hindi & Marathi
+indic-transliteration==2.3.50  # Indic script transliteration engine
+
+# ── NLP & RAG Pipeline ───────────────────────────────────────────────────────
+spacy==3.7.5                   # Industrial-strength Natural Language Processing
+langchain==0.2.12              # Framework for developing LLM & RAG applications
+langchain-community==0.2.11    # Third-party integrations for LangChain
+langchain-google-genai==1.0.8  # LangChain integration with Google Gemini
+chromadb==0.5.5                # Open-source AI embedding vector database
+
+# ── Distributed Task Queue & Async Workers ───────────────────────────────────
+celery==5.4.0                  # Distributed asynchronous task queue
+kombu==5.3.4                   # Messaging library for Celery
+flower==2.0.1                  # Real-time web monitor for Celery threads
+
+# ── Data Validation & Settings Management ────────────────────────────────────
+pydantic==2.8.2                # Data parsing & type safety enforcement
+pydantic-settings==2.3.4       # Hierarchical settings management via environment
+
+# ── HTTP & Async Clients ─────────────────────────────────────────────────────
+httpx==0.27.0                  # Asynchronous HTTP client for Python
+requests==2.32.3               # Synchronous HTTP library
+aiofiles==23.2.1               # Asynchronous file operations
+
+# ── Cloud Object Storage ─────────────────────────────────────────────────────
+boto3==1.34.155                # AWS S3 SDK for document storage
+google-cloud-storage==2.18.0   # GCP Storage client library
+
+# ── Monitoring, Logging & Exception Tracking ─────────────────────────────────
+loguru==0.7.2                  # Advanced Python logging engine
+sentry-sdk[fastapi]==2.12.0    # Application monitoring & real-time crash reporting
+
+# ── Automated Testing ────────────────────────────────────────────────────────
+pytest==8.3.2                  # Python testing framework
+pytest-asyncio==0.23.8         # Async test support for pytest
+
+# ── Core System Utilities ────────────────────────────────────────────────────
+python-dateutil==2.9.0         # Powerful extensions to standard datetime
+pytz==2024.1                   # World timezone definitions
+tenacity==8.5.0                # Retry execution library
+pyyaml==6.0.2                  # YAML parser and emitter
+jinja2==3.1.4                  # Fast & secure template engine for Python
