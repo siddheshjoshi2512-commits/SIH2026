@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - GovFlow</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body style="background-color: #FDFBF7; display: flex; flex-direction: column; min-height: 100vh;">
+    <header class="header">
+        <div class="nav-container">
+            <a href="index.html" class="logo" style="text-decoration: none;">
+                <div class="logo-icon"><i class="fa-solid fa-file-shield"></i></div>
+                <span class="logo-text">GovFlow</span>
+            </a>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="benefits.html" class="nav-link">Benefits</a>
+                <a href="system.html" class="nav-link">System</a>
+                <a href="how-it-works.html" class="nav-link">How it Works</a>
+            </nav>
+        </div>
+    </header>
+
+    <main style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 60px 20px;">
+        <div style="background: #ffffff; padding: 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.06); max-width: 480px; width: 100%; text-align: center; border: 1px solid rgba(0,0,0,0.05);">
+            <h2 style="font-size: 28px; font-weight: 800; color: #8B1E3F; margin-bottom: 10px;">Welcome to GovFlow</h2>
+            <p style="color: #666; font-size: 15px; margin-bottom: 30px;">Select your portal to sign in securely.</p>
+
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <!-- Citizen Login Card -->
+                <a href="citizen-login.html" style="display: flex; align-items: center; gap: 15px; padding: 18px 20px; background: #FDFBF7; border: 1px solid #E5DCD0; border-radius: 12px; text-decoration: none; transition: 0.2s;" onmouseover="this.style.borderColor='#8B1E3F'; this.style.background='#fff';" onmouseout="this.style.borderColor='#E5DCD0'; this.style.background='#FDFBF7';">
+                    <div style="width: 48px; height: 48px; background: rgba(139,30,63,0.1); color: #8B1E3F; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px;">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                    <div style="text-align: left;">
+                        <h4 style="font-size: 16px; font-weight: 700; color: #2D2D2D; margin: 0 0 3px 0;">Sign in as Citizen</h4>
+                        <p style="font-size: 13px; color: #666; margin: 0;">Track applications & upload documents</p>
+                    </div>
+                </a>
+
+                <!-- Officer Login Card -->
+                <a href="officer-login.html" style="display: flex; align-items: center; gap: 15px; padding: 18px 20px; background: #FDFBF7; border: 1px solid #E5DCD0; border-radius: 12px; text-decoration: none; transition: 0.2s;" onmouseover="this.style.borderColor='#8B1E3F'; this.style.background='#fff';" onmouseout="this.style.borderColor='#E5DCD0'; this.style.background='#FDFBF7';">
+                    <div style="width: 48px; height: 48px; background: rgba(139,30,63,0.1); color: #8B1E3F; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px;">
+                        <i class="fa-solid fa-user-tie"></i>
+                    </div>
+                    <div style="text-align: left;">
+                        <h4 style="font-size: 16px; font-weight: 700; color: #2D2D2D; margin: 0 0 3px 0;">Sign in as Officer</h4>
+                        <p style="font-size: 13px; color: #666; margin: 0;">Review files & manage departments</p>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>
