@@ -6,65 +6,55 @@ export default function OfficerLogin() {
   const [officerId, setOfficerId] = useState('');
   const [department, setDepartment] = useState('Revenue Department');
   const [password, setPassword] = useState('');
-  const [isSignup, setIsSignup] = useState(false);
-  const [fullName, setFullName] = useState('');
 
-  const handleSubmit = async (e) => {
+  // OTP / 2FA prototype state (frontend-only simulation — no real OTP backend)
+  const [otpMode, setOtpMode] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [pendingToken, setPendingToken] = useState(null);
+  const [pendingName, setPendingName] = useState('');
+
+  // Step 1: authenticate against real backend, then show OTP simulation step
+  const handleCredentialsSubmit = async (e) => {
     e.preventDefault();
-    if (isSignup) {
-      try {
-        const response = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: officerId,
-            password: password,
-            full_name: fullName,
-            department: department,
-            role: 'officer'
-          }),
-        });
-        if (response.ok) {
-          alert('Officer Signup successful! Please log in.');
-          setIsSignup(false);
-        } else {
-          const err = await response.json();
-          alert(`Signup failed: ${err.detail}`);
-        }
-      } catch (err) {
-        console.error(err);
-        alert('Network error connecting to backend.');
-      }
-      return;
-    }
-
     try {
       const response = await fetch('/api/auth/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          username: officerId,
-          password: password,
-        }),
+        body: new URLSearchParams({ username: officerId, password }),
       });
 
       if (response.ok) {
         const data = await response.json();
-        localStorage.setItem('token', data.access_token);
-        alert('Officer credentials verified. Redirecting to Officer Workflow Portal…');
-        navigate('/dashboard/citizen'); // Replace with actual officer dashboard route later
+        // Hold token in state until OTP simulation is confirmed
+        setPendingToken(data.access_token);
+        setPendingName(data.full_name || officerId);
+        setOtpMode(true);
       } else {
-        alert('Login failed. Please check your credentials.');
+        alert('Login failed. Please check your Officer ID / email and password.');
       }
-    } catch (err) {
-      console.error(err);
+    } catch {
       alert('Network error connecting to backend.');
     }
   };
 
+  // Step 2: OTP is a frontend-only prototype — any 6-digit code is accepted
+  const handleOtpSubmit = (e) => {
+    e.preventDefault();
+    if (otp.length !== 6 || !/^\d{6}$/.test(otp)) {
+      alert('Please enter a valid 6-digit security code.');
+      return;
+    }
+    // Commit the token now that the prototype 2FA step is done
+    localStorage.setItem('token', pendingToken);
+    if (pendingName) localStorage.setItem('full_name', pendingName);
+    localStorage.setItem('email', officerId);
+    localStorage.setItem('role', 'officer');
+    navigate('/dashboard/officer');
+  };
+
   return (
     <div className="auth-container animate-fade-in" style={{ background: 'var(--vanilla)' }}>
-      {/* Form Panel (Left for Officer) */}
+      {/* ── Form Panel (Left) ────────────────────────────────────────────── */}
       <div className="form-panel" style={{ borderRight: '1px solid var(--butter)' }}>
         <div style={{ marginBottom: '24px' }}>
           <div style={{
@@ -72,15 +62,15 @@ export default function OfficerLogin() {
             background: 'var(--imperial-soft)', border: '1px solid var(--imperial-red)',
             borderRadius: '50px', padding: '6px 16px', color: 'var(--imperial-dark)',
             fontSize: '11px', fontWeight: '700', letterSpacing: '1px', textTransform: 'uppercase',
-            marginBottom: '16px'
+            marginBottom: '16px',
           }}>
             🛡️ Officer Portal · Tier-3 Security
           </div>
-          <h2 style={{ fontSize: '32px', color: 'var(--text-dark)' }}>
-            {isSignup ? 'Officer Sign Up' : 'Government Officer Sign In'}
-          </h2>
+          <h2 style={{ fontSize: '32px', color: 'var(--text-dark)' }}>Government Officer Sign In</h2>
           <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginTop: '4px' }}>
-            {isSignup ? 'Register for officer access.' : 'Authorized portal for document verification, file routing, and SLA tracking.'}
+            {otpMode
+              ? 'Enter the 6-digit security code sent to your registered mobile number.'
+              : 'Authorized portal for document verification, file routing, and SLA tracking.'}
           </p>
         </div>
 
@@ -88,7 +78,7 @@ export default function OfficerLogin() {
         <div style={{
           display: 'flex', alignItems: 'center', gap: '12px', padding: '12px 16px',
           background: 'var(--gold-light)', border: '1px solid var(--butter-mid)',
-          borderRadius: 'var(--radius-sm)', marginBottom: '28px'
+          borderRadius: 'var(--radius-sm)', marginBottom: '28px',
         }}>
           <span style={{ fontSize: '20px' }}>🔐</span>
           <div style={{ fontSize: '12px', color: 'var(--text-dark)', fontWeight: '500' }}>
@@ -96,25 +86,9 @@ export default function OfficerLogin() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit}>
-          <>
-            {isSignup && (
-              <div className="input-group">
-                <label className="input-label">Full Name</label>
-                <div className="input-wrapper">
-                  <span className="input-icon">👤</span>
-                  <input
-                    className="form-input"
-                    type="text"
-                    placeholder="Jane Doe"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required={isSignup}
-                  />
-                </div>
-              </div>
-            )}
-
+        {/* ── Step 1: Credentials form ── */}
+        {!otpMode && (
+          <form onSubmit={handleCredentialsSubmit}>
             <div className="input-group">
               <label className="input-label">Department / Ministry</label>
               <div className="input-wrapper">
@@ -122,7 +96,7 @@ export default function OfficerLogin() {
                 <select
                   className="form-select"
                   value={department}
-                  onChange={(e) => setDepartment(e.target.value)}
+                  onChange={e => setDepartment(e.target.value)}
                 >
                   <option value="Revenue Department">Revenue Department</option>
                   <option value="Urban Development">Urban Development &amp; Housing</option>
@@ -142,7 +116,7 @@ export default function OfficerLogin() {
                   type="text"
                   placeholder="OFF-9042-MH or email@gov.in"
                   value={officerId}
-                  onChange={(e) => setOfficerId(e.target.value)}
+                  onChange={e => setOfficerId(e.target.value)}
                   required
                 />
               </div>
@@ -157,29 +131,71 @@ export default function OfficerLogin() {
                   type="password"
                   placeholder="••••••••••••"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={e => setPassword(e.target.value)}
                   required
                 />
               </div>
             </div>
 
             <button type="submit" className="btn-primary">
-              {isSignup ? 'Register Officer Account →' : 'Verify Credentials & Access Portal →'}
+              Verify Credentials &amp; Request OTP →
+            </button>
+          </form>
+        )}
+
+        {/* ── Step 2: OTP simulation form ── */}
+        {otpMode && (
+          <form onSubmit={handleOtpSubmit}>
+            {/* Prototype notice */}
+            <div style={{
+              padding: '10px 14px', background: 'var(--warning-bg)', border: '1px solid rgba(178,94,0,0.25)',
+              borderRadius: 'var(--radius-sm)', marginBottom: '20px',
+              fontSize: '12px', color: 'var(--warning)', lineHeight: '1.5',
+            }}>
+              ⚠️ <strong>Prototype:</strong> OTP is simulated — enter any 6-digit number to proceed. Real OTP delivery is not yet integrated.
+            </div>
+
+            <div className="input-group">
+              <label className="input-label">Enter 2FA Security Code (sent to registered mobile)</label>
+              <div className="input-wrapper">
+                <span className="input-icon">📱</span>
+                <input
+                  className="form-input"
+                  type="text"
+                  placeholder="6-Digit Security PIN (e.g. 582910)"
+                  value={otp}
+                  onChange={e => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  required
+                  maxLength={6}
+                  inputMode="numeric"
+                  pattern="\d{6}"
+                />
+              </div>
+            </div>
+
+            <button type="submit" className="btn-primary">
+              Confirm &amp; Access Officer Dashboard →
             </button>
 
-            <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '14px' }}>
-              {isSignup ? 'Already registered?' : 'New officer?'} {' '}
-              <button type="button" onClick={() => setIsSignup(!isSignup)} style={{ background: 'none', border: 'none', color: 'var(--imperial-red)', fontWeight: 'bold', cursor: 'pointer' }}>
-                {isSignup ? 'Sign In' : 'Sign Up'}
-              </button>
-            </div>
-          </>
-        </form>
+            <button
+              type="button"
+              onClick={() => { setOtpMode(false); setOtp(''); setPendingToken(null); }}
+              style={{
+                width: '100%', marginTop: '12px', background: 'transparent',
+                border: 'none', color: 'var(--text-muted)', fontSize: '13px',
+                fontWeight: '600', cursor: 'pointer', padding: '8px',
+              }}
+            >
+              ← Back to Login Credentials
+            </button>
+          </form>
+        )}
 
+        {/* Citizen Portal link */}
         <div style={{
           marginTop: '32px', padding: '16px', background: 'var(--white)',
           borderRadius: 'var(--radius-md)', border: '1px solid var(--butter)',
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
         }}>
           <div>
             <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-dark)' }}>Citizen Portal</div>
@@ -188,28 +204,28 @@ export default function OfficerLogin() {
           <Link to="/login/citizen" style={{
             fontSize: '12px', fontWeight: '700', color: 'var(--imperial-red)',
             padding: '8px 14px', background: 'var(--cream)', borderRadius: 'var(--radius-sm)',
-            border: '1px solid var(--imperial-soft)'
+            border: '1px solid var(--imperial-soft)',
           }}>
             Citizen Login
           </Link>
         </div>
       </div>
 
-      {/* Hero Panel (Right for Officer) */}
+      {/* ── Hero Panel (Right) ───────────────────────────────────────────── */}
       <div className="hero-panel" style={{
-        background: 'linear-gradient(145deg, #1A0A0F 0%, var(--imperial-dark) 60%, var(--imperial-red) 100%)'
+        background: 'linear-gradient(145deg, #1A0A0F 0%, var(--imperial-dark) 60%, var(--imperial-red) 100%)',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '40px' }}>
           <div style={{
             width: '42px', height: '42px', background: 'var(--butter)',
-            borderRadius: '11px', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '22px', color: 'var(--imperial-dark)', fontWeight: 'bold'
+            borderRadius: '11px', display: 'flex', alignItems: 'center',
+            justifyContent: 'center', fontSize: '22px', color: 'var(--imperial-dark)',
           }}>
             ⚖️
           </div>
           <div>
             <div style={{ fontFamily: 'Playfair Display, serif', fontSize: '24px', fontWeight: 'bold' }}>GovFlow</div>
-            <div style={{ fontSize: '11px', opacity: 0.8, letterSpacing: '0.5px' }}>Officer Command Center</div>
+            <div style={{ fontSize: '11px', opacity: 0.8, letterSpacing: '0.5px' }}>Officer Command Centre</div>
           </div>
         </div>
 

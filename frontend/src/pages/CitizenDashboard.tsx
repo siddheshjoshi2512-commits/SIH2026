@@ -29,6 +29,8 @@ export default function CitizenDashboard() {
   const [serviceType, setServiceType] = useState('Income Certificate');
   const [applicantName, setApplicantName] = useState(localStorage.getItem('full_name') || '');
   const [remarks, setRemarks] = useState('');
+  const [uploadFile, setUploadFile] = useState<File | null>(null);
+  const [uploadError, setUploadError] = useState('');
 
   // Dynamic metrics derived from state
   const activeCount = applications.length;
@@ -63,8 +65,9 @@ export default function CitizenDashboard() {
     });
   }, [activeTab]);
 
-  const handleModalSubmit = (e: React.FormEvent) => {
+  const handleModalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setUploadError('');
 
     const newAppId = 'APP-2026-' + Math.floor(1000 + Math.random() * 9000);
     const today = new Date().toLocaleDateString('en-GB', {
@@ -72,6 +75,30 @@ export default function CitizenDashboard() {
       month: 'short',
       year: 'numeric',
     });
+
+    // If a document file is attached, upload it to the backend
+    if (uploadFile) {
+      const token = localStorage.getItem('token');
+      if (token) {
+        const formData = new FormData();
+        formData.append('file', uploadFile);
+        try {
+          const res = await fetch('/api/intake/upload', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}` },
+            body: formData,
+          });
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            setUploadError(`Document upload failed: ${err.detail || 'Please try again.'}`);
+            return;
+          }
+        } catch {
+          setUploadError('Network error during document upload.');
+          return;
+        }
+      }
+    }
 
     const newApp: Application = {
       id: newAppId,
@@ -87,6 +114,7 @@ export default function CitizenDashboard() {
     };
 
     setApplications(prev => [newApp, ...prev]);
+    setUploadFile(null);
     alert(`Application submitted! ID: ${newAppId}`);
     setShowModal(false);
 
@@ -386,6 +414,30 @@ export default function CitizenDashboard() {
                   onChange={e => setRemarks(e.target.value)}
                   style={{ paddingLeft: '16px', resize: 'vertical' }}
                 />
+              </div>
+
+              {/* Optional document upload */}
+              <div className="input-group">
+                <label className="input-label">Attach Supporting Document <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>(optional)</span></label>
+                <input
+                  id="citizen-upload-input"
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png,.tiff"
+                  onChange={e => { setUploadFile(e.target.files?.[0] || null); setUploadError(''); }}
+                  style={{
+                    width: '100%', padding: '10px 14px',
+                    background: 'var(--white)', border: '1.5px solid rgba(200,16,46,0.15)',
+                    borderRadius: 'var(--radius-md)', fontSize: '13px', cursor: 'pointer',
+                  }}
+                />
+                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                  PDF, JPEG, PNG, TIFF — Max 10 MB. Uploaded via AI OCR pipeline.
+                </div>
+                {uploadError && (
+                  <div style={{ fontSize: '12px', color: 'var(--danger)', marginTop: '6px', fontWeight: '600' }}>
+                    ⚠️ {uploadError}
+                  </div>
+                )}
               </div>
 
               <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>

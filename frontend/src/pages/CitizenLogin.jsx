@@ -116,7 +116,10 @@ export default function CitizenLogin() {
       {/* Form Panel (Right) */}
       <div className="form-panel">
         <div style={{ marginBottom: '28px' }}>
-          <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--imperial-red)', textTransform: 'uppercase', letterSpacing: '1px' }}>
+          <Link to="/" style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '4px', marginBottom: '16px' }}>
+            ← Back to Home
+          </Link>
+          <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--imperial-red)', textTransform: 'uppercase', letterSpacing: '1px', display: 'block' }}>
             {isSignup ? 'Join GovFlow' : 'Welcome back'}
           </span>
           <h2 style={{ fontSize: '32px', color: 'var(--text-dark)', marginTop: '4px' }}>
