@@ -1,0 +1,82 @@
+{
+  "RTI": {
+    "description": "Right to Information Act 2005",
+    "keywords_en": ["right to information", "rti", "public information", "information officer", "pio"],
+    "keywords_hi": ["सूचना का अधिकार", "आरटीआई", "सार्वजनिक सूचना", "जानकारी का अधिकार"],
+    "sla_days": 30,
+    "base_score": 0.72,
+    "statute": "RTI Act 2005, Section 7"
+  },
+  "PENSION": {
+    "description": "Pension / Retirement Benefits",
+    "keywords_en": ["pension", "retirement", "provident fund", "gratuity", "superannuation", "epf"],
+    "keywords_hi": ["पेंशन", "सेवानिवृत्ति", "भविष्य निधि", "ग्रेच्युटी", "ईपीएफ", "प्रोविडेंट फंड"],
+    "sla_days": 90,
+    "base_score": 0.52,
+    "statute": "CCS (Pension) Rules 2021"
+  },
+  "GRIEVANCE_URGENT": {
+    "description": "High-Priority Urgent Grievance",
+    "keywords_en": ["emergency", "life-threatening", "critical", "distress", "crisis", "dying", "helpless", "immediate danger"],
+    "keywords_hi": ["आपातकाल", "तत्काल", "अत्यावश्यक", "जरूरी", "आपदा", "संकट", "खतरा", "अत्यंत जरूरी"],
+    "sla_days": 3,
+    "base_score": 0.97,
+    "statute": "CPGRAMS Urgent Category / Disaster Management Act"
+  },
+  "LAND_DISPUTE": {
+    "description": "Land and Property Disputes",
+    "keywords_en": ["land", "property", "encroachment", "survey", "mutation", "7/12", "record of rights", "khasra", "khatauni"],
+    "keywords_hi": ["भूमि", "संपत्ति", "अतिक्रमण", "सर्वेक्षण", "नामांतरण", "खसरा", "खतौनी", "जमीन", "भूखंड"],
+    "sla_days": 60,
+    "base_score": 0.62,
+    "statute": "Land Acquisition Act / State Revenue Code"
+  },
+  "CERTIFICATE": {
+    "description": "Government Certificates (Income, Caste, Domicile)",
+    "keywords_en": ["certificate", "income", "caste", "domicile", "residence", "nativity", "obc", "sc", "st", "non-creamy layer"],
+    "keywords_hi": ["प्रमाणपत्र", "आय प्रमाण", "जाति प्रमाण", "अधिवास", "निवास प्रमाण", "ओबीसी", "अनुसूचित जाति", "अनुसूचित जनजाति"],
+    "sla_days": 7,
+    "base_score": 0.65,
+    "statute": "Maharashtra RTS Act / Revenue Department SOP"
+  },
+  "DISABILITY": {
+    "description": "Disability Certificate / Benefits",
+    "keywords_en": ["disability", "handicap", "divyang", "differently abled", "udid", "disability certificate"],
+    "keywords_hi": ["विकलांगता", "दिव्यांग", "अपंग", "विकलांग प्रमाण", "यूडीआईडी"],
+    "sla_days": 15,
+    "base_score": 0.78,
+    "statute": "RPWD Act 2016, Section 58"
+  },
+  "SCHOLARSHIP": {
+    "description": "Scholarship / Education Benefits",
+    "keywords_en": ["scholarship", "stipend", "education", "student", "post matric", "pre matric", "fellowship"],
+    "keywords_hi": ["छात्रवृत्ति", "वजीफा", "शिक्षा", "विद्यार्थी", "फेलोशिप", "स्कॉलरशिप"],
+    "sla_days": 21,
+    "base_score": 0.60,
+    "statute": "NSP / State Scholarship Scheme"
+  },
+  "WATER_ELECTRICITY": {
+    "description": "Water / Electricity / Public Utility Grievance",
+    "keywords_en": ["water", "electricity", "power cut", "outage", "supply", "drainage", "sewage", "connection"],
+    "keywords_hi": ["पानी", "बिजली", "जल आपूर्ति", "विद्युत", "सप्लाई", "कनेक्शन", "ड्रेनेज"],
+    "sla_days": 7,
+    "base_score": 0.68,
+    "statute": "Consumer Protection Act / State Utility SOP"
+  },
+  "COURT_ORDER": {
+    "description": "Court Order / Legal Compliance",
+    "keywords_en": ["court order", "high court", "supreme court", "contempt", "writ", "injunction", "compliance"],
+    "keywords_hi": ["न्यायालय आदेश", "हाई कोर्ट", "सर्वोच्च न्यायालय", "अवमानना", "रिट", "अनुपालन"],
+    "sla_days": 3,
+    "base_score": 0.98,
+    "statute": "Contempt of Courts Act / CPC"
+  },
+  "GENERAL": {
+    "description": "General Inquiry / Miscellaneous",
+    "keywords_en": ["inquiry", "request", "application", "suggestion", "complaint", "feedback"],
+    "keywords_hi": ["जांच", "अनुरोध", "आवेदन", "सुझाव", "शिकायत", "प्रतिक्रिया"],
+    "sla_days": 30,
+    "base_score": 0.35,
+    "statute": "General Administrative Guidelines"
+  }
+}

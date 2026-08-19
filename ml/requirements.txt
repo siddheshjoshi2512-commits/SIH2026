@@ -1,0 +1,20 @@
+# GovFlow ML Module Requirements
+# Install with: pip install -r ml/requirements.txt
+
+# --- OCR ---
+pytesseract>=0.3.10        # Tesseract Python wrapper
+Pillow>=10.0.0             # Image processing
+pdf2image>=1.17.0          # PDF → images (requires Poppler)
+
+# --- Language Detection ---
+langdetect>=1.0.9          # Auto language detection (EN/HI)
+
+# --- NLP / Field Extraction ---
+spacy>=3.7.0               # English NER
+# After install, run: python -m spacy download en_core_web_sm
+
+# --- ML / Urgency Model ---
+scikit-learn>=1.4.0        # TF-IDF + LogisticRegression
+scipy>=1.12.0              # Sparse matrix support (hstack)
+joblib>=1.3.0              # Model serialization (save/load .pkl)
+numpy>=1.26.0              # Numerical operations
