@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Tracking - GovFlow</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body style="background-color: #F5F1E9;">
+    <header class="header">
+        <div class="nav-container">
+            <a href="index.html" class="logo" style="text-decoration: none;">
+                <div class="logo-icon"><i class="fa-solid fa-file-shield"></i></div>
+                <span class="logo-text">GovFlow</span>
+            </a>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-link">Home</a>
+                <a href="benefits.html" class="nav-link">Benefits</a>
+                <a href="system.html" class="nav-link active">System</a>
+                <a href="how-it-works.html" class="nav-link">How it Works</a>
+            </nav>
+            <div class="nav-actions">
+                <a href="signin.html" class="btn-signin" style="text-decoration: none; display: inline-block;">Sign In</a>
+            </div>
+        </div>
+    </header>
+
+    <section class="application-tracking" id="tracking" style="padding: 80px 5%;">
+        <div class="tracking-container" style="max-width: 1200px; margin: 0 auto;">
+            <div class="tracking-heading" style="text-align: center; margin-bottom: 50px;">
+                <h2 style="font-size: 36px; color: #8B1E3F; font-weight: 700; margin-bottom: 15px;">Track Every Step of Your Application</h2>
+                <p style="color: #666666; font-size: 16px;">Stay informed throughout the entire process with transparent, real-time application tracking.</p>
+            </div>
+            
+            <div class="tracking-content" style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center;">
+                <div class="tracking-timeline" style="background: #ffffff; padding: 35px; border-radius: 16px; box-shadow: 0 5px 20px rgba(0,0,0,0.03);">
+                    <div class="timeline-item completed" style="display: flex; gap: 15px; margin-bottom: 25px;">
+                        <div class="timeline-icon" style="width: 40px; height: 40px; background: #8B1E3F; color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                        <div>
+                            <h3 style="font-size: 16px; font-weight: 700; color: #2D2D2D;">Submitted</h3>
+                            <p style="font-size: 13px; color: #666;">09 May 2026, 10:32 AM</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item completed" style="display: flex; gap: 15px; margin-bottom: 25px;">
+                        <div class="timeline-icon" style="width: 40px; height: 40px; background: #8B1E3F; color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-brain"></i></div>
+                        <div>
+                            <h3 style="font-size: 16px; font-weight: 700; color: #2D2D2D;">AI Verification</h3>
+                            <p style="font-size: 13px; color: #666;">09 May 2026, 10:35 AM</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item completed" style="display: flex; gap: 15px; margin-bottom: 25px;">
+                        <div class="timeline-icon" style="width: 40px; height: 40px; background: #8B1E3F; color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-building"></i></div>
+                        <div>
+                            <h3 style="font-size: 16px; font-weight: 700; color: #2D2D2D;">Department Assigned</h3>
+                            <p style="font-size: 13px; color: #666;">Revenue Department</p>
+                        </div>
+                    </div>
+                    <div class="timeline-item active" style="display: flex; gap: 15px;">
+                        <div class="timeline-icon" style="width: 40px; height: 40px; background: rgba(139,30,63,0.1); color: #8B1E3F; border-radius: 50%; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-user-tie"></i></div>
+                        <div>
+                            <h3 style="font-size: 16px; font-weight: 700; color: #8B1E3F;">Officer Review</h3>
+                            <p style="font-size: 13px; color: #8B1E3F; font-weight: 600;">In progress</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tracking-info-card" style="background: #ffffff; padding: 40px; border-radius: 16px; border-top: 5px solid #8B1E3F; box-shadow: 0 5px 20px rgba(0,0,0,0.03);">
+                    <span style="font-size: 12px; font-weight: 700; color: #8B1E3F; letter-spacing: 1px;">REAL-TIME TRANSPARENCY</span>
+                    <h3 style="font-size: 26px; font-weight: 800; color: #2D2D2D; margin: 10px 0 15px 0;">Stay informed at every step.</h3>
+                    <p style="color: #666666; font-size: 15px; line-height: 1.6; margin-bottom: 25px;">No more uncertainty or unnecessary office visits. Track your application status and know exactly where your file is in the process.</p>
+                    <div style="display: flex; flex-direction: column; gap: 15px;">
+                        <div style="display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px;"><i class="fa-solid fa-bell" style="color: #8B1E3F;"><span>Instant status updates</span></i></div>
+                        <div style="display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px;"><i class="fa-solid fa-location-dot" style="color: #8B1E3F;"><span>Know where your file is</span></i></div>
+                        <div style="display: flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px;"><i class="fa-solid fa-clock" style="color: #8B1E3F;"><span>Monitor processing time</span></i></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</body>
+</html>
