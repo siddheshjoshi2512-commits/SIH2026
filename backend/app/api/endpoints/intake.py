@@ -5,7 +5,7 @@ from app.db.database import get_db
 from app.api.deps import get_current_active_user
 from app.models.domain import User, Document, AuditLog, DocumentStatus
 from app.schemas.document import DocumentResponse
-from app.services.ai_stubs import mock_process_document
+from app.services.ocr_service import process_document
 
 router = APIRouter()
 
@@ -38,9 +38,9 @@ async def upload_document(
     )
     db.add(audit_log)
     
-    # 4. Simulate AI processing (OCR + Extraction + Scoring)
-    # In a real app, this would be a Celery task.
-    ai_results = mock_process_document(file.filename, contents)
+    # 4. AI processing (OCR + Extraction + Scoring)
+    # Passed content_type to leverage mime detection inside OCR engine
+    ai_results = process_document(file.filename, contents, file.content_type)
     
     # 5. Update document with AI results
     new_doc.extracted_text = ai_results["extracted_text"]
