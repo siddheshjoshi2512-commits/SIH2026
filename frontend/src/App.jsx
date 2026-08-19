@@ -2,7 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import CitizenLogin from './pages/CitizenLogin.jsx';
 import OfficerLogin from './pages/OfficerLogin.jsx';
-import CitizenDashboard from './pages/CitizenDashboard.jsx';
+import CitizenDashboard from './pages/CitizenDashboard';
 
 function App() {
   return (

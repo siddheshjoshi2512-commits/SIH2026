@@ -6,8 +6,6 @@ export default function OfficerLogin() {
   const [officerId, setOfficerId] = useState('');
   const [department, setDepartment] = useState('Revenue Department');
   const [password, setPassword] = useState('');
-  const [otpMode, setOtpMode] = useState(false);
-  const [otp, setOtp] = useState('');
   const [isSignup, setIsSignup] = useState(false);
   const [fullName, setFullName] = useState('');
 
@@ -40,32 +38,27 @@ export default function OfficerLogin() {
       return;
     }
 
-    if (!otpMode) {
-      // Prompt for 2FA / OTP
-      setOtpMode(true);
-    } else {
-      try {
-        const response = await fetch('/api/auth/token', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: new URLSearchParams({
-            username: officerId,
-            password: password,
-          }),
-        });
+    try {
+      const response = await fetch('/api/auth/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          username: officerId,
+          password: password,
+        }),
+      });
 
-        if (response.ok) {
-          const data = await response.json();
-          localStorage.setItem('token', data.access_token);
-          alert('Officer credentials verified. Redirecting to Officer Workflow Portal…');
-          navigate('/dashboard/citizen'); // Replace with actual officer dashboard route later
-        } else {
-          alert('Login failed. Please check your credentials.');
-        }
-      } catch (err) {
-        console.error(err);
-        alert('Network error connecting to backend.');
+      if (response.ok) {
+        const data = await response.json();
+        localStorage.setItem('token', data.access_token);
+        alert('Officer credentials verified. Redirecting to Officer Workflow Portal…');
+        navigate('/dashboard/citizen'); // Replace with actual officer dashboard route later
+      } else {
+        alert('Login failed. Please check your credentials.');
       }
+    } catch (err) {
+      console.error(err);
+      alert('Network error connecting to backend.');
     }
   };
 
@@ -104,121 +97,83 @@ export default function OfficerLogin() {
         </div>
 
         <form onSubmit={handleSubmit}>
-          {!otpMode ? (
-            <>
-              {isSignup && (
-                <div className="input-group">
-                  <label className="input-label">Full Name</label>
-                  <div className="input-wrapper">
-                    <span className="input-icon">👤</span>
-                    <input
-                      className="form-input"
-                      type="text"
-                      placeholder="Jane Doe"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      required={isSignup}
-                    />
-                  </div>
-                </div>
-              )}
-
+          <>
+            {isSignup && (
               <div className="input-group">
-                <label className="input-label">Department / Ministry</label>
+                <label className="input-label">Full Name</label>
                 <div className="input-wrapper">
-                  <span className="input-icon">🏛️</span>
-                  <select
-                    className="form-select"
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                  >
-                    <option value="Revenue Department">Revenue Department</option>
-                    <option value="Urban Development">Urban Development &amp; Housing</option>
-                    <option value="Land Records">Department of Land Records</option>
-                    <option value="Public Works">Public Works Department (PWD)</option>
-                    <option value="Social Welfare">Social Welfare &amp; Empowerment</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="input-group">
-                <label className="input-label">Officer ID / Gov Email</label>
-                <div className="input-wrapper">
-                  <span className="input-icon">🪪</span>
+                  <span className="input-icon">👤</span>
                   <input
                     className="form-input"
                     type="text"
-                    placeholder="OFF-9042-MH or email@gov.in"
-                    value={officerId}
-                    onChange={(e) => setOfficerId(e.target.value)}
-                    required
+                    placeholder="Jane Doe"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required={isSignup}
                   />
                 </div>
               </div>
+            )}
 
-              <div className="input-group">
-                <label className="input-label">Secure Password</label>
-                <div className="input-wrapper">
-                  <span className="input-icon">🔑</span>
-                  <input
-                    className="form-input"
-                    type="password"
-                    placeholder="••••••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
+            <div className="input-group">
+              <label className="input-label">Department / Ministry</label>
+              <div className="input-wrapper">
+                <span className="input-icon">🏛️</span>
+                <select
+                  className="form-select"
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                >
+                  <option value="Revenue Department">Revenue Department</option>
+                  <option value="Urban Development">Urban Development &amp; Housing</option>
+                  <option value="Land Records">Department of Land Records</option>
+                  <option value="Public Works">Public Works Department (PWD)</option>
+                  <option value="Social Welfare">Social Welfare &amp; Empowerment</option>
+                </select>
               </div>
+            </div>
 
-              <button type="submit" className="btn-primary">
-                {isSignup ? 'Register Officer Account →' : 'Verify Credentials & Request OTP →'}
-              </button>
-
-              {!otpMode && (
-                <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '14px' }}>
-                  {isSignup ? 'Already registered?' : 'New officer?'} {' '}
-                  <button type="button" onClick={() => setIsSignup(!isSignup)} style={{ background: 'none', border: 'none', color: 'var(--imperial-red)', fontWeight: 'bold', cursor: 'pointer' }}>
-                    {isSignup ? 'Sign In' : 'Sign Up'}
-                  </button>
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="input-group">
-                <label className="input-label">Enter 2FA Security Code (Sent to registered mobile)</label>
-                <div className="input-wrapper">
-                  <span className="input-icon">📱</span>
-                  <input
-                    className="form-input"
-                    type="text"
-                    placeholder="6-Digit Security PIN (e.g. 582910)"
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value)}
-                    required
-                    maxLength={6}
-                  />
-                </div>
+            <div className="input-group">
+              <label className="input-label">Officer ID / Gov Email</label>
+              <div className="input-wrapper">
+                <span className="input-icon">🪪</span>
+                <input
+                  className="form-input"
+                  type="text"
+                  placeholder="OFF-9042-MH or email@gov.in"
+                  value={officerId}
+                  onChange={(e) => setOfficerId(e.target.value)}
+                  required
+                />
               </div>
+            </div>
 
-              <button type="submit" className="btn-primary">
-                Confirm &amp; Access Officer Dashboard →
-              </button>
+            <div className="input-group">
+              <label className="input-label">Secure Password</label>
+              <div className="input-wrapper">
+                <span className="input-icon">🔑</span>
+                <input
+                  className="form-input"
+                  type="password"
+                  placeholder="••••••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
 
-              <button
-                type="button"
-                onClick={() => setOtpMode(false)}
-                style={{
-                  width: '100%', marginTop: '12px', background: 'transparent',
-                  border: 'none', color: 'var(--text-muted)', fontSize: '13px',
-                  fontWeight: '600', cursor: 'pointer'
-                }}
-              >
-                ← Back to Login Credentials
+            <button type="submit" className="btn-primary">
+              {isSignup ? 'Register Officer Account →' : 'Verify Credentials & Access Portal →'}
+            </button>
+
+            <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '14px' }}>
+              {isSignup ? 'Already registered?' : 'New officer?'} {' '}
+              <button type="button" onClick={() => setIsSignup(!isSignup)} style={{ background: 'none', border: 'none', color: 'var(--imperial-red)', fontWeight: 'bold', cursor: 'pointer' }}>
+                {isSignup ? 'Sign In' : 'Sign Up'}
               </button>
-            </>
-          )}
+            </div>
+          </>
         </form>
 
         <div style={{

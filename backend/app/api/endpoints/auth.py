@@ -23,7 +23,7 @@ def login_for_access_token(db: Session = Depends(get_db), form_data: OAuth2Passw
     access_token = security.create_access_token(
         subject=user.email, expires_delta=access_token_expires
     )
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {"access_token": access_token, "token_type": "bearer", "full_name": user.full_name}
 
 @router.post("/register", response_model=UserResponse)
 def register_user(user_in: UserCreate, db: Session = Depends(get_db)):

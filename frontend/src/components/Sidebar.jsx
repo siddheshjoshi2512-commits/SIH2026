@@ -4,6 +4,9 @@ import { Link, useNavigate } from 'react-router-dom';
 export default function Sidebar({ activeTab, setActiveTab }) {
   const navigate = useNavigate();
 
+  const userName = localStorage.getItem('full_name') || 'Citizen';
+  const userEmail = localStorage.getItem('email') || '';
+
   const navItems = [
     { id: 'overview', label: 'Overview & Status', icon: '📊' },
     { id: 'applications', label: 'My Applications', icon: '📄', count: 3 },
@@ -53,8 +56,8 @@ export default function Sidebar({ activeTab, setActiveTab }) {
           👤
         </div>
         <div>
-          <div style={{ fontSize: '13px', fontWeight: '700' }}>Aarav Sharma</div>
-          <div style={{ fontSize: '10px', opacity: 0.7 }}>Aadhaar: •••• 4920</div>
+          <div style={{ fontSize: '13px', fontWeight: '700' }}>{userName}</div>
+          {userEmail && <div style={{ fontSize: '10px', opacity: 0.7 }}>{userEmail}</div>}
         </div>
       </div>
 
@@ -106,7 +109,12 @@ export default function Sidebar({ activeTab, setActiveTab }) {
       {/* Footer / Switch portal */}
       <div style={{ padding: '16px', borderTop: '1px solid rgba(255,255,255,0.12)' }}>
         <button
-          onClick={() => navigate('/login/citizen')}
+          onClick={() => {
+            localStorage.removeItem('token');
+            localStorage.removeItem('full_name');
+            localStorage.removeItem('email');
+            navigate('/login/citizen');
+          }}
           style={{
             width: '100%', padding: '9px', background: 'rgba(0,0,0,0.2)',
             border: '1px solid rgba(255,255,255,0.15)', borderRadius: 'var(--radius-sm)',

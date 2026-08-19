@@ -21,6 +21,7 @@ class UserResponse(UserBase):
 class Token(BaseModel):
     access_token: str
     token_type: str
+    full_name: Optional[str] = None
 
 class TokenData(BaseModel):
     email: Optional[str] = None

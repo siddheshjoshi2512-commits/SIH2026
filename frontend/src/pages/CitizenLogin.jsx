@@ -50,6 +50,8 @@ export default function CitizenLogin() {
       if (response.ok) {
         const data = await response.json();
         localStorage.setItem('token', data.access_token);
+        if (data.full_name) localStorage.setItem('full_name', data.full_name);
+        localStorage.setItem('email', identifier);
         navigate('/dashboard/citizen');
       } else {
         alert('Login failed. Please check your credentials.');
