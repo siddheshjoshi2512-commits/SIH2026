@@ -6,11 +6,58 @@ export default function CitizenLogin() {
   const [tab, setTab] = useState('mobile'); // 'mobile' | 'email'
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [isSignup, setIsSignup] = useState(false);
+  const [fullName, setFullName] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Simulate login and redirect to citizen dashboard
-    navigate('/dashboard/citizen');
+    if (isSignup) {
+      try {
+        const response = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: identifier,
+            password: password,
+            full_name: fullName,
+            role: 'citizen'
+          }),
+        });
+        if (response.ok) {
+          alert('Signup successful! Please sign in.');
+          setIsSignup(false);
+        } else {
+          const err = await response.json();
+          alert(`Signup failed: ${err.detail}`);
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Network error connecting to backend.');
+      }
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/auth/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          username: identifier,
+          password: password,
+        }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        localStorage.setItem('token', data.access_token);
+        navigate('/dashboard/citizen');
+      } else {
+        alert('Login failed. Please check your credentials.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Network error connecting to backend.');
+    }
   };
 
   return (
@@ -68,11 +115,13 @@ export default function CitizenLogin() {
       <div className="form-panel">
         <div style={{ marginBottom: '28px' }}>
           <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--imperial-red)', textTransform: 'uppercase', letterSpacing: '1px' }}>
-            Welcome back
+            {isSignup ? 'Join GovFlow' : 'Welcome back'}
           </span>
-          <h2 style={{ fontSize: '32px', color: 'var(--text-dark)', marginTop: '4px' }}>Citizen Sign In</h2>
+          <h2 style={{ fontSize: '32px', color: 'var(--text-dark)', marginTop: '4px' }}>
+            {isSignup ? 'Citizen Sign Up' : 'Citizen Sign In'}
+          </h2>
           <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginTop: '4px' }}>
-            Access your applications, grievances, and RTI requests.
+            {isSignup ? 'Create an account to track your applications and grievances.' : 'Access your applications, grievances, and RTI requests.'}
           </p>
         </div>
 
@@ -95,16 +144,33 @@ export default function CitizenLogin() {
         </div>
 
         <form onSubmit={handleSubmit}>
+          {isSignup && (
+            <div className="input-group">
+              <label className="input-label">Full Name</label>
+              <div className="input-wrapper">
+                <span className="input-icon">👤</span>
+                <input
+                  className="form-input"
+                  type="text"
+                  placeholder="John Doe"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  required={isSignup}
+                />
+              </div>
+            </div>
+          )}
+
           <div className="input-group">
             <label className="input-label">
-              {tab === 'mobile' ? 'Mobile Number' : 'Email Address'}
+              {tab === 'mobile' ? (isSignup ? 'Email Address (Mobile Auth coming soon)' : 'Mobile Number') : 'Email Address'}
             </label>
             <div className="input-wrapper">
               <span className="input-icon">{tab === 'mobile' ? '📱' : '✉️'}</span>
               <input
                 className="form-input"
-                type={tab === 'mobile' ? 'tel' : 'email'}
-                placeholder={tab === 'mobile' ? '+91 98765 43210' : 'citizen@example.gov.in'}
+                type={tab === 'mobile' && !isSignup ? 'tel' : 'email'}
+                placeholder={tab === 'mobile' && !isSignup ? '+91 98765 43210' : 'citizen@example.gov.in'}
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 required
@@ -115,9 +181,11 @@ export default function CitizenLogin() {
           <div className="input-group">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <label className="input-label" style={{ margin: 0 }}>Password</label>
-              <a href="#forgot" onClick={(e) => { e.preventDefault(); alert('OTP reset link sent to your registered mobile/email.'); }} style={{ fontSize: '12px', color: 'var(--imperial-red)', fontWeight: '600' }}>
-                Forgot Password?
-              </a>
+              {!isSignup && (
+                <a href="#forgot" onClick={(e) => { e.preventDefault(); alert('OTP reset link sent to your registered mobile/email.'); }} style={{ fontSize: '12px', color: 'var(--imperial-red)', fontWeight: '600' }}>
+                  Forgot Password?
+                </a>
+              )}
             </div>
             <div className="input-wrapper">
               <span className="input-icon">🔑</span>
@@ -133,8 +201,15 @@ export default function CitizenLogin() {
           </div>
 
           <button type="submit" className="btn-primary" style={{ marginTop: '8px' }}>
-            Sign In to Citizen Portal →
+            {isSignup ? 'Create Account →' : 'Sign In to Citizen Portal →'}
           </button>
+          
+          <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '14px' }}>
+            {isSignup ? 'Already have an account?' : "Don't have an account?"}{' '}
+            <button type="button" onClick={() => setIsSignup(!isSignup)} style={{ background: 'none', border: 'none', color: 'var(--imperial-red)', fontWeight: 'bold', cursor: 'pointer' }}>
+              {isSignup ? 'Sign In' : 'Sign Up'}
+            </button>
+          </div>
         </form>
 
         <div style={{

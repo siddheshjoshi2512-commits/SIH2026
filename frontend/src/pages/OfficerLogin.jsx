@@ -8,16 +8,64 @@ export default function OfficerLogin() {
   const [password, setPassword] = useState('');
   const [otpMode, setOtpMode] = useState(false);
   const [otp, setOtp] = useState('');
+  const [isSignup, setIsSignup] = useState(false);
+  const [fullName, setFullName] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isSignup) {
+      try {
+        const response = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: officerId,
+            password: password,
+            full_name: fullName,
+            department: department,
+            role: 'officer'
+          }),
+        });
+        if (response.ok) {
+          alert('Officer Signup successful! Please log in.');
+          setIsSignup(false);
+        } else {
+          const err = await response.json();
+          alert(`Signup failed: ${err.detail}`);
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Network error connecting to backend.');
+      }
+      return;
+    }
+
     if (!otpMode) {
       // Prompt for 2FA / OTP
       setOtpMode(true);
     } else {
-      // Simulate officer login
-      alert('Officer credentials verified. Redirecting to Officer Workflow Portal…');
-      navigate('/dashboard/citizen'); // Navigate to dashboard
+      try {
+        const response = await fetch('/api/auth/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            username: officerId,
+            password: password,
+          }),
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          localStorage.setItem('token', data.access_token);
+          alert('Officer credentials verified. Redirecting to Officer Workflow Portal…');
+          navigate('/dashboard/citizen'); // Replace with actual officer dashboard route later
+        } else {
+          alert('Login failed. Please check your credentials.');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Network error connecting to backend.');
+      }
     }
   };
 
@@ -35,9 +83,11 @@ export default function OfficerLogin() {
           }}>
             🛡️ Officer Portal · Tier-3 Security
           </div>
-          <h2 style={{ fontSize: '32px', color: 'var(--text-dark)' }}>Government Officer Sign In</h2>
+          <h2 style={{ fontSize: '32px', color: 'var(--text-dark)' }}>
+            {isSignup ? 'Officer Sign Up' : 'Government Officer Sign In'}
+          </h2>
           <p style={{ fontSize: '14px', color: 'var(--text-muted)', marginTop: '4px' }}>
-            Authorized portal for document verification, file routing, and SLA tracking.
+            {isSignup ? 'Register for officer access.' : 'Authorized portal for document verification, file routing, and SLA tracking.'}
           </p>
         </div>
 
@@ -56,6 +106,23 @@ export default function OfficerLogin() {
         <form onSubmit={handleSubmit}>
           {!otpMode ? (
             <>
+              {isSignup && (
+                <div className="input-group">
+                  <label className="input-label">Full Name</label>
+                  <div className="input-wrapper">
+                    <span className="input-icon">👤</span>
+                    <input
+                      className="form-input"
+                      type="text"
+                      placeholder="Jane Doe"
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      required={isSignup}
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="input-group">
                 <label className="input-label">Department / Ministry</label>
                 <div className="input-wrapper">
@@ -105,8 +172,17 @@ export default function OfficerLogin() {
               </div>
 
               <button type="submit" className="btn-primary">
-                Verify Credentials &amp; Request OTP →
+                {isSignup ? 'Register Officer Account →' : 'Verify Credentials & Request OTP →'}
               </button>
+
+              {!otpMode && (
+                <div style={{ marginTop: '16px', textAlign: 'center', fontSize: '14px' }}>
+                  {isSignup ? 'Already registered?' : 'New officer?'} {' '}
+                  <button type="button" onClick={() => setIsSignup(!isSignup)} style={{ background: 'none', border: 'none', color: 'var(--imperial-red)', fontWeight: 'bold', cursor: 'pointer' }}>
+                    {isSignup ? 'Sign In' : 'Sign Up'}
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <>
