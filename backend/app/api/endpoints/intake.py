@@ -44,11 +44,25 @@ SERVICE_TO_DEPARTMENT = {
     "General Grievance":        "General Administration",
 }
 
+# ── Statute → Department Mapping (Smart Routing) ─────────────────────────────
+STATUTE_TO_DEPARTMENT = {
+    "RTI": "General Administration",
+    "PENSION": "Finance",
+    "GRIEVANCE_URGENT": "General Administration",
+    "LAND_DISPUTE": "Land Records",
+    "CERTIFICATE": "Revenue",
+    "DISABILITY": "Social Welfare",
+    "SCHOLARSHIP": "Social Welfare",
+    "WATER_ELECTRICITY": "Water",
+    "COURT_ORDER": "Revenue",
+}
+
 @router.post("/upload", response_model=DocumentResponse)
 async def upload_document(
     file: Optional[UploadFile] = File(None),
     service_type: Optional[str] = Form(None),
     remarks: Optional[str] = Form(None),
+    force_duplicate: Optional[bool] = Form(False),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ):
@@ -72,7 +86,8 @@ async def upload_document(
         service_type=service_type,
         remarks=remarks,
         citizen_id=citizen_id,
-        department=department
+        department=department,
+        is_flagged_duplicate=bool(force_duplicate),
     )
     db.add(new_doc)
     db.commit()
@@ -96,28 +111,39 @@ async def upload_document(
         new_doc.urgency_score = ai_results["urgency_score"]
         new_doc.legal_deadline = ai_results["legal_deadline"]
         
+        # SMART ROUTING
+        ai_statute = ai_results.get("statute_key")
+        if ai_statute and ai_statute in STATUTE_TO_DEPARTMENT:
+            new_doc.department = STATUTE_TO_DEPARTMENT[ai_statute]
+            
         db.add(AuditLog(
             document_id=new_doc.id,
             action="AI_PROCESSING_COMPLETED",
             actor_id=None,
-            details="OCR and Extraction successful"
+            details=f"OCR successful. AI routed to {new_doc.department}"
         ))
     else:
         # Defaults when no file is provided
         from app.services.ocr_service import score_document
-        dummy_score = score_document(service_type or "", "en") # Just score the service type to get base urgency
+        text_to_score = f"{service_type or ''} {remarks or ''}".strip()
+        dummy_score = score_document(text_to_score, "en") # Just score the text to get base urgency and routing
         new_doc.subject = service_type
         new_doc.sender_name = current_user.full_name
         new_doc.urgency_score = dummy_score["urgency_score"]
         new_doc.legal_deadline = dummy_score["legal_deadline"]
+        
+        # SMART ROUTING for text-only
+        ai_statute = dummy_score.get("statute_key")
+        if ai_statute and ai_statute in STATUTE_TO_DEPARTMENT:
+            new_doc.department = STATUTE_TO_DEPARTMENT[ai_statute]
     
     # 6. Routing Logic
     if current_user.role == UserRole.CITIZEN:
         # Route to an officer in the matching department
-        if department:
+        if new_doc.department:
             officer = db.query(User).filter(
                 User.role == UserRole.OFFICER,
-                User.department == department
+                User.department == new_doc.department
             ).first()
         else:
             officer = db.query(User).filter(User.role == UserRole.OFFICER).first()
@@ -138,7 +164,7 @@ async def upload_document(
         document_id=new_doc.id,
         action="DOCUMENT_ROUTED" if new_doc.assigned_officer_id else "AWAITING_OFFICER",
         actor_id=None,
-        details=f"Routed to officer ID {new_doc.assigned_officer_id}" if new_doc.assigned_officer_id else f"No officer in '{department}' dept yet — queued for assignment"
+        details=f"Routed to officer ID {new_doc.assigned_officer_id}" if new_doc.assigned_officer_id else f"No officer in '{new_doc.department}' dept yet — queued for assignment"
     ))
     
     db.commit()

@@ -9,6 +9,7 @@ function OfficerSidebar({ activeTab, setActiveTab }) {
     { id: 'queue',    label: 'Document Queue',   icon: '📋' },
     { id: 'upload',   label: 'Upload Document',  icon: '📤' },
     { id: 'reviewed', label: 'Reviewed Files',   icon: '✅' },
+    { id: 'grouped',  label: 'Grouped Queries',  icon: '🧠' },
     { id: 'help',     label: 'Help & Support',   icon: '❓' },
   ];
 
@@ -163,6 +164,12 @@ export default function OfficerDashboard() {
   const [loading, setLoading] = useState(false);
   const [queueError, setQueueError] = useState('');
 
+  // Grouped queries state
+  const [groupedClusters, setGroupedClusters] = useState([]);
+  const [groupedLoading, setGroupedLoading] = useState(false);
+  const [groupedError, setGroupedError] = useState('');
+  const [expandedCluster, setExpandedCluster] = useState(null);
+
   // Upload state
   const [uploadFile, setUploadFile] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -240,7 +247,35 @@ export default function OfficerDashboard() {
     if (activeTab === 'queue' || activeTab === 'reviewed') {
       fetchQueue();
     }
+    if (activeTab === 'grouped') {
+      fetchGroupedQueries();
+    }
   }, [activeTab]);
+
+  // Fetch grouped/clustered queries for officer view
+  const fetchGroupedQueries = async () => {
+    setGroupedLoading(true);
+    setGroupedError('');
+    const token = localStorage.getItem('token');
+    if (!token) { setGroupedError('Not authenticated.'); setGroupedLoading(false); return; }
+    try {
+      const res = await fetch('/api/ai/grouped-queries', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setGroupedClusters(data);
+      } else if (res.status === 403) {
+        setGroupedError('Officer access required.');
+      } else {
+        setGroupedError('Failed to load grouped queries.');
+      }
+    } catch {
+      setGroupedError('Network error — is the backend running?');
+    } finally {
+      setGroupedLoading(false);
+    }
+  };
 
   // Update a document's status
   const handleStatusUpdate = async (docId, newStatus) => {
@@ -660,6 +695,217 @@ export default function OfficerDashboard() {
     </div>
   );
 
+  // ── Grouped Queries Tab ────────────────────────────────────────────────────
+  const renderGroupedQueries = () => (
+    <div>
+      <div style={{ marginBottom: '24px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '6px' }}>
+          <h3 style={{ fontSize: '20px', color: 'var(--text-dark)' }}>🧠 AI Grouped Queries</h3>
+          <span style={{
+            fontSize: '11px', background: 'var(--imperial-soft)', color: 'var(--imperial-dark)',
+            padding: '3px 10px', borderRadius: '50px', fontWeight: '700', letterSpacing: '0.5px',
+          }}>TF-IDF · DBSCAN</span>
+        </div>
+        <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+          All pending citizen applications automatically clustered by AI. Handle similar queries in bulk.
+        </p>
+      </div>
+
+      {groupedLoading && (
+        <div style={{ textAlign: 'center', padding: '48px', color: 'var(--text-muted)' }}>
+          <div style={{ fontSize: '36px', marginBottom: '12px' }}>🤖</div>
+          <p>AI is clustering queries…</p>
+        </div>
+      )}
+
+      {groupedError && (
+        <div style={{
+          padding: '16px', background: 'var(--danger-bg)', border: '1px solid var(--imperial-soft)',
+          borderRadius: 'var(--radius-md)', color: 'var(--danger)', fontSize: '14px', marginBottom: '20px',
+        }}>
+          ⚠️ {groupedError}
+        </div>
+      )}
+
+      {!groupedLoading && !groupedError && groupedClusters.length === 0 && (
+        <div style={{
+          textAlign: 'center', padding: '56px 24px', color: 'var(--text-muted)',
+          border: '2px dashed var(--butter)', borderRadius: 'var(--radius-md)',
+        }}>
+          <div style={{ fontSize: '36px', marginBottom: '12px' }}>📭</div>
+          <p style={{ fontWeight: '600', marginBottom: '4px' }}>No pending queries to cluster</p>
+          <p style={{ fontSize: '13px' }}>All documents are completed or rejected.</p>
+        </div>
+      )}
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        {groupedClusters.map((cluster) => {
+          const isExpanded = expandedCluster === cluster.cluster_id;
+          const hasDuplicate = cluster.citizens.some(c => c.is_flagged_duplicate);
+          return (
+            <div
+              key={cluster.cluster_id}
+              style={{
+                borderRadius: 'var(--radius-lg)',
+                background: 'var(--cream)',
+                border: `1px solid ${hasDuplicate ? 'rgba(178,94,0,0.35)' : 'var(--butter)'}`,
+                boxShadow: '0 2px 10px rgba(0,0,0,0.03)',
+                overflow: 'hidden',
+                transition: 'box-shadow 0.2s',
+              }}
+            >
+              {/* Cluster Header */}
+              <div
+                onClick={() => setExpandedCluster(isExpanded ? null : cluster.cluster_id)}
+                style={{
+                  padding: '20px 24px', cursor: 'pointer',
+                  display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                  background: isExpanded
+                    ? 'linear-gradient(135deg, var(--imperial-pale) 0%, var(--cream) 100%)'
+                    : 'var(--cream)',
+                  borderBottom: isExpanded ? '1px solid var(--butter)' : 'none',
+                  transition: 'background 0.2s',
+                }}
+              >
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                    {/* Count badge */}
+                    <span style={{
+                      background: 'var(--imperial-red)', color: '#fff',
+                      fontSize: '12px', fontWeight: '800',
+                      padding: '3px 10px', borderRadius: '50px',
+                      minWidth: '28px', textAlign: 'center',
+                    }}>
+                      {cluster.count} citizen{cluster.count !== 1 ? 's' : ''}
+                    </span>
+                    {/* Service type badge */}
+                    <span style={{
+                      background: 'var(--info-bg)', color: 'var(--info)',
+                      fontSize: '11px', fontWeight: '700',
+                      padding: '3px 10px', borderRadius: '50px',
+                    }}>
+                      {cluster.service_type}
+                    </span>
+                    {/* Duplicate flag badge */}
+                    {hasDuplicate && (
+                      <span style={{
+                        background: 'var(--warning-bg)', color: 'var(--warning)',
+                        fontSize: '11px', fontWeight: '700',
+                        padding: '3px 10px', borderRadius: '50px',
+                      }}>
+                        ⚠️ Contains Duplicate
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: '15px', fontWeight: '700', color: 'var(--text-dark)', marginBottom: '4px' }}>
+                    {cluster.representative_text
+                      ? cluster.representative_text.charAt(0).toUpperCase() + cluster.representative_text.slice(1, 120)
+                      : 'General Application'}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
+                    Cluster #{cluster.cluster_id} · AI grouped {cluster.count} similar request{cluster.count !== 1 ? 's' : ''}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0, marginLeft: '16px' }}>
+                  <button
+                    onClick={e => { e.stopPropagation(); alert(`Batch action logged for Cluster #${cluster.cluster_id} (${cluster.count} items)`); }}
+                    style={{
+                      padding: '7px 16px',
+                      background: 'var(--imperial-red)', color: '#ffffff',
+                      border: 'none', borderRadius: 'var(--radius-sm)',
+                      fontSize: '12px', fontWeight: '700', cursor: 'pointer',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    Handle as Batch
+                  </button>
+                  <span style={{ fontSize: '16px', color: 'var(--text-muted)', transition: 'transform 0.2s', transform: isExpanded ? 'rotate(180deg)' : 'none' }}>
+                    ▼
+                  </span>
+                </div>
+              </div>
+
+              {/* Expanded Citizen List */}
+              {isExpanded && (
+                <div style={{ padding: '0 24px 20px' }}>
+                  <div style={{ fontSize: '12px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.8px', padding: '16px 0 10px' }}>
+                    Citizens in this cluster
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {cluster.citizens.map((citizen, idx) => (
+                      <div
+                        key={citizen.tracking_id}
+                        style={{
+                          display: 'flex', alignItems: 'flex-start', gap: '14px',
+                          padding: '14px 16px',
+                          background: citizen.is_flagged_duplicate ? 'rgba(255,243,224,0.8)' : 'var(--white)',
+                          borderRadius: 'var(--radius-md)',
+                          border: citizen.is_flagged_duplicate
+                            ? '1px solid rgba(178,94,0,0.25)'
+                            : '1px solid rgba(200,16,46,0.06)',
+                        }}
+                      >
+                        {/* Avatar */}
+                        <div style={{
+                          width: '36px', height: '36px', borderRadius: '50%',
+                          background: 'var(--imperial-pale)', border: '2px solid var(--imperial-soft)',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          fontSize: '14px', fontWeight: '800', color: 'var(--imperial-dark)',
+                          flexShrink: 0,
+                        }}>
+                          {citizen.name.charAt(0).toUpperCase()}
+                        </div>
+
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-dark)' }}>
+                              {citizen.name}
+                            </span>
+                            <span style={{ fontSize: '12px', color: 'var(--imperial-red)', fontWeight: '700', fontFamily: 'monospace' }}>
+                              {citizen.tracking_id}
+                            </span>
+                            {citizen.is_flagged_duplicate && (
+                              <span style={{
+                                fontSize: '10px', background: 'var(--warning-bg)', color: 'var(--warning)',
+                                padding: '2px 8px', borderRadius: '50px', fontWeight: '700',
+                              }}>
+                                ⚠️ Flagged Duplicate
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '3px' }}>
+                            Submitted: {citizen.submitted_date}
+                            {citizen.remarks && (
+                              <span> · Remarks: <em>"{citizen.remarks.slice(0, 60)}{citizen.remarks.length > 60 ? '…' : ''}"</em></span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div style={{
+                    marginTop: '14px', padding: '12px 14px',
+                    background: 'var(--imperial-pale)', borderRadius: 'var(--radius-sm)',
+                    fontSize: '12px', color: 'var(--imperial-dark)',
+                    display: 'flex', alignItems: 'center', gap: '8px',
+                  }}>
+                    <span>💡</span>
+                    <span>
+                      <strong>{cluster.count} citizens</strong> submitted semantically similar requests.
+                      Resolving one may resolve all — use "Handle as Batch" to acknowledge.
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   // ── Help Tab ───────────────────────────────────────────────────────────────
   const renderHelp = () => (
     <div>
@@ -778,6 +1024,7 @@ export default function OfficerDashboard() {
           }}>
             {(activeTab === 'queue' || activeTab === 'reviewed') && renderQueue()}
             {activeTab === 'upload' && renderUpload()}
+            {activeTab === 'grouped' && renderGroupedQueries()}
             {activeTab === 'help' && renderHelp()}
           </div>
         </main>

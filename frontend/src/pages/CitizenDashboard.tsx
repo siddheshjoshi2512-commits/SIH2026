@@ -32,6 +32,13 @@ export default function CitizenDashboard() {
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [uploadError, setUploadError] = useState('');
 
+  // Duplicate detection state
+  const [dupCheck, setDupCheck] = useState<{
+    loading: boolean;
+    result: null | { is_duplicate: boolean; similarity_score: number; matching_doc: any };
+    confirmed: boolean; // citizen chose 'Submit Anyway'
+  }>({ loading: false, result: null, confirmed: false });
+
   // Dynamic metrics derived from state
   const activeCount = applications.length;
   const pendingCount = applications.filter(a => a.status !== 'completed' && a.status !== 'rejected').length;
@@ -101,17 +108,46 @@ export default function CitizenDashboard() {
     e.preventDefault();
     setUploadError('');
 
-    // Removed mandatory file check
-
     const token = localStorage.getItem('token');
     if (!token) return;
-    
+
+    // ── Step 1: AI duplicate check (skip if already confirmed) ──
+    if (!dupCheck.confirmed) {
+      setDupCheck(prev => ({ ...prev, loading: true, result: null }));
+      try {
+        const dupRes = await fetch('/api/ai/check-duplicate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ service_type: serviceType, remarks }),
+        });
+        if (dupRes.ok) {
+          const dupData = await dupRes.json();
+          setDupCheck({ loading: false, result: dupData, confirmed: false });
+          if (dupData.is_duplicate) {
+            // Show warning — don't submit yet
+            return;
+          }
+        } else {
+          // If check fails (e.g. first ever application), proceed normally
+          setDupCheck({ loading: false, result: null, confirmed: false });
+        }
+      } catch {
+        // Network error in check — proceed with submission
+        setDupCheck({ loading: false, result: null, confirmed: false });
+      }
+    }
+
+    // ── Step 2: Actual submission ──
     const formData = new FormData();
     if (uploadFile) {
       formData.append('file', uploadFile);
     }
     formData.append('service_type', serviceType);
     formData.append('remarks', remarks);
+    // Flag as force-duplicate if citizen acknowledged the warning
+    if (dupCheck.confirmed) {
+      formData.append('force_duplicate', 'true');
+    }
     
     try {
       const res = await fetch('/api/intake/upload', {
@@ -130,6 +166,7 @@ export default function CitizenDashboard() {
       
       setUploadFile(null);
       setRemarks('');
+      setDupCheck({ loading: false, result: null, confirmed: false });
       setShowModal(false);
       
       // Refresh applications list
@@ -138,6 +175,13 @@ export default function CitizenDashboard() {
     } catch {
       setUploadError('Network error during document upload.');
     }
+  };
+
+  // Reset dup check when modal closes or service type changes
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setDupCheck({ loading: false, result: null, confirmed: false });
+    setUploadError('');
   };
 
   return (
@@ -369,7 +413,9 @@ export default function CitizenDashboard() {
         }}>
           <div className="animate-fade-in" style={{
             background: 'var(--cream)',
-            width: '520px',
+            width: '540px',
+            maxHeight: '90vh',
+            overflowY: 'auto',
             borderRadius: 'var(--radius-lg)',
             padding: '32px',
             border: '1px solid var(--butter)',
@@ -378,116 +424,234 @@ export default function CitizenDashboard() {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
               <h3 style={{ fontSize: '22px', color: 'var(--text-dark)' }}>Submit New Application</h3>
               <button
-                onClick={() => setShowModal(false)}
+                onClick={handleCloseModal}
                 style={{ background: 'transparent', border: 'none', fontSize: '20px', cursor: 'pointer' }}
               >
                 ✖
               </button>
             </div>
 
-            <form onSubmit={handleModalSubmit}>
-              <div className="input-group">
-                <label className="input-label">Select Government Service</label>
-                <select
-                  className="form-select"
-                  value={serviceType}
-                  onChange={e => setServiceType(e.target.value)}
-                  style={{ paddingLeft: '16px' }}
-                >
-                  <optgroup label="💰 Revenue Department">
-                    <option value="Income Certificate">Income Certificate</option>
-                    <option value="Property Tax Issue">Property Tax Issue</option>
-                  </optgroup>
-                  <optgroup label="🌾 Land Records Department">
-                    <option value="7/12 Land Record">7/12 Land Ownership Extract</option>
-                    <option value="Land Survey Dispute">Land Survey Dispute</option>
-                  </optgroup>
-                  <optgroup label="🤝 Social Welfare Department">
-                    <option value="Caste & Domicile">Caste &amp; Domicile Certificate</option>
-                    <option value="Non-Creamy Layer">Non-Creamy Layer Certificate</option>
-                  </optgroup>
-                  <optgroup label="🏦 Finance Department">
-                    <option value="Bank / Finance Fraud">Bank / Finance Fraud Report</option>
-                    <option value="Scholarship Payment">Scholarship Payment Issue</option>
-                  </optgroup>
-                  <optgroup label="💧 Water Department">
-                    <option value="Water Supply Complaint">Water Supply Complaint</option>
-                    <option value="Sewage / Drainage Issue">Sewage / Drainage Issue</option>
-                  </optgroup>
-                  <optgroup label="📋 General Administration">
-                    <option value="RTI File Application">RTI Public Records Request</option>
-                    <option value="General Grievance">General Grievance</option>
-                  </optgroup>
-                </select>
-              </div>
-
-              <div className="input-group">
-                <label className="input-label">Applicant Full Name</label>
-                <input
-                  className="form-input"
-                  type="text"
-                  value={applicantName}
-                  onChange={e => setApplicantName(e.target.value)}
-                  style={{ paddingLeft: '16px' }}
-                  required
-                />
-              </div>
-
-              <div className="input-group">
-                <label className="input-label">Remarks / Specific Request</label>
-                <textarea
-                  className="form-input"
-                  rows={3}
-                  placeholder="Enter details or survey numbers..."
-                  value={remarks}
-                  onChange={e => setRemarks(e.target.value)}
-                  style={{ paddingLeft: '16px', resize: 'vertical' }}
-                />
-              </div>
-
-              {/* Optional document upload */}
-              <div className="input-group">
-                <label className="input-label">Attach Supporting Document (Optional)</label>
-                <input
-                  id="citizen-upload-input"
-                  type="file"
-                  accept=".pdf,.jpg,.jpeg,.png,.tiff"
-                  onChange={e => { setUploadFile(e.target.files?.[0] || null); setUploadError(''); }}
-                  style={{
-                    width: '100%', padding: '10px 14px',
-                    background: 'var(--white)', border: '1.5px solid rgba(200,16,46,0.15)',
-                    borderRadius: 'var(--radius-md)', fontSize: '13px', cursor: 'pointer',
-                  }}
-                />
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-                  PDF, JPEG, PNG, TIFF — Max 10 MB. Uploaded via AI OCR pipeline.
+            {/* ── AI Duplicate Warning Banner ── */}
+            {dupCheck.loading && (
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: '12px',
+                padding: '14px 18px', marginBottom: '20px',
+                background: 'var(--info-bg)', border: '1px solid rgba(10,82,150,0.2)',
+                borderRadius: 'var(--radius-md)',
+              }}>
+                <span style={{ fontSize: '20px' }}>🤖</span>
+                <div style={{ fontSize: '13px', color: 'var(--info)' }}>
+                  <strong>AI is checking for duplicate queries…</strong>
                 </div>
-                {uploadError && (
-                  <div style={{ fontSize: '12px', color: 'var(--danger)', marginTop: '6px', fontWeight: '600' }}>
-                    ⚠️ {uploadError}
+              </div>
+            )}
+
+            {dupCheck.result?.is_duplicate && !dupCheck.confirmed && (
+              <div style={{
+                padding: '16px 18px', marginBottom: '20px',
+                background: '#FFF3E0', border: '2px solid var(--warning)',
+                borderRadius: 'var(--radius-md)',
+                borderLeft: '5px solid var(--warning)',
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                  <span style={{ fontSize: '22px' }}>⚠️</span>
+                  <div>
+                    <div style={{ fontSize: '14px', fontWeight: '800', color: 'var(--warning)' }}>
+                      Possible Duplicate Detected
+                    </div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                      AI Similarity Score: <strong style={{ color: 'var(--warning)' }}>
+                        {Math.round((dupCheck.result.similarity_score) * 100)}%
+                      </strong> match with an existing application
+                    </div>
+                  </div>
+                </div>
+
+                {dupCheck.result.matching_doc && (
+                  <div style={{
+                    background: 'var(--white)', borderRadius: 'var(--radius-sm)',
+                    padding: '12px 14px', fontSize: '12px',
+                    border: '1px solid rgba(178,94,0,0.15)', marginBottom: '14px',
+                  }}>
+                    <div style={{ fontWeight: '700', color: 'var(--text-dark)', marginBottom: '4px' }}>
+                      Matching Application: <span style={{ color: 'var(--imperial-red)' }}>
+                        {dupCheck.result.matching_doc.tracking_id}
+                      </span>
+                    </div>
+                    <div style={{ color: 'var(--text-muted)' }}>
+                      Service: <strong>{dupCheck.result.matching_doc.service_type}</strong>
+                    </div>
+                    {dupCheck.result.matching_doc.remarks && (
+                      <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>
+                        Remarks: "{dupCheck.result.matching_doc.remarks}"
+                      </div>
+                    )}
+                    <div style={{ color: 'var(--text-muted)', marginTop: '2px' }}>
+                      Status: <span style={{
+                        fontWeight: '700',
+                        color: dupCheck.result.matching_doc.status === 'completed' ? 'var(--success)' : 'var(--warning)'
+                      }}>
+                        {dupCheck.result.matching_doc.status}
+                      </span>
+                    </div>
                   </div>
                 )}
-              </div>
 
-              <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  style={{
-                    flex: 1, padding: '12px',
-                    background: 'var(--vanilla)',
-                    border: '1px solid var(--butter)',
-                    borderRadius: 'var(--radius-md)',
-                    fontSize: '14px', fontWeight: '600', cursor: 'pointer',
-                  }}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn-primary" style={{ flex: 1 }}>
-                  Submit File →
-                </button>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginBottom: '14px' }}>
+                  You already have a similar application in the system. Submitting again may cause delays.
+                  If your situation has changed, you can still proceed.
+                </div>
+
+                <div style={{ display: 'flex', gap: '10px' }}>
+                  <button
+                    onClick={handleCloseModal}
+                    style={{
+                      flex: 1, padding: '10px',
+                      background: 'var(--vanilla)', border: '1px solid var(--butter)',
+                      borderRadius: 'var(--radius-sm)', fontSize: '13px',
+                      fontWeight: '700', cursor: 'pointer',
+                    }}
+                  >
+                    Cancel — Go Back
+                  </button>
+                  <button
+                    onClick={() => setDupCheck(prev => ({ ...prev, confirmed: true }))}
+                    style={{
+                      flex: 1, padding: '10px',
+                      background: 'var(--warning)', border: 'none', color: '#ffffff',
+                      borderRadius: 'var(--radius-sm)', fontSize: '13px',
+                      fontWeight: '700', cursor: 'pointer',
+                    }}
+                  >
+                    Submit Anyway →
+                  </button>
+                </div>
               </div>
-            </form>
+            )}
+
+            {/* ── Main Form (hidden while duplicate warning is shown) ── */}
+            {!(dupCheck.result?.is_duplicate && !dupCheck.confirmed) && (
+              <form onSubmit={handleModalSubmit}>
+                <div className="input-group">
+                  <label className="input-label">Select Government Service</label>
+                  <select
+                    className="form-select"
+                    value={serviceType}
+                    onChange={e => { setServiceType(e.target.value); setDupCheck({ loading: false, result: null, confirmed: false }); }}
+                    style={{ paddingLeft: '16px' }}
+                  >
+                    <optgroup label="💰 Revenue Department">
+                      <option value="Income Certificate">Income Certificate</option>
+                      <option value="Property Tax Issue">Property Tax Issue</option>
+                    </optgroup>
+                    <optgroup label="🌾 Land Records Department">
+                      <option value="7/12 Land Record">7/12 Land Ownership Extract</option>
+                      <option value="Land Survey Dispute">Land Survey Dispute</option>
+                    </optgroup>
+                    <optgroup label="🤝 Social Welfare Department">
+                      <option value="Caste & Domicile">Caste &amp; Domicile Certificate</option>
+                      <option value="Non-Creamy Layer">Non-Creamy Layer Certificate</option>
+                    </optgroup>
+                    <optgroup label="🏦 Finance Department">
+                      <option value="Bank / Finance Fraud">Bank / Finance Fraud Report</option>
+                      <option value="Scholarship Payment">Scholarship Payment Issue</option>
+                    </optgroup>
+                    <optgroup label="💧 Water Department">
+                      <option value="Water Supply Complaint">Water Supply Complaint</option>
+                      <option value="Sewage / Drainage Issue">Sewage / Drainage Issue</option>
+                    </optgroup>
+                    <optgroup label="📋 General Administration">
+                      <option value="RTI File Application">RTI Public Records Request</option>
+                      <option value="General Grievance">General Grievance</option>
+                    </optgroup>
+                  </select>
+                </div>
+
+                <div className="input-group">
+                  <label className="input-label">Applicant Full Name</label>
+                  <input
+                    className="form-input"
+                    type="text"
+                    value={applicantName}
+                    onChange={e => setApplicantName(e.target.value)}
+                    style={{ paddingLeft: '16px' }}
+                    required
+                  />
+                </div>
+
+                <div className="input-group">
+                  <label className="input-label">Remarks / Specific Request</label>
+                  <textarea
+                    className="form-input"
+                    rows={3}
+                    placeholder="Enter details or survey numbers..."
+                    value={remarks}
+                    onChange={e => { setRemarks(e.target.value); setDupCheck({ loading: false, result: null, confirmed: false }); }}
+                    style={{ paddingLeft: '16px', resize: 'vertical' }}
+                  />
+                </div>
+
+                {/* Optional document upload */}
+                <div className="input-group">
+                  <label className="input-label">Attach Supporting Document (Optional)</label>
+                  <input
+                    id="citizen-upload-input"
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,.tiff"
+                    onChange={e => { setUploadFile(e.target.files?.[0] || null); setUploadError(''); }}
+                    style={{
+                      width: '100%', padding: '10px 14px',
+                      background: 'var(--white)', border: '1.5px solid rgba(200,16,46,0.15)',
+                      borderRadius: 'var(--radius-md)', fontSize: '13px', cursor: 'pointer',
+                    }}
+                  />
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
+                    PDF, JPEG, PNG, TIFF — Max 10 MB. Uploaded via AI OCR pipeline.
+                  </div>
+                  {uploadError && (
+                    <div style={{ fontSize: '12px', color: 'var(--danger)', marginTop: '6px', fontWeight: '600' }}>
+                      ⚠️ {uploadError}
+                    </div>
+                  )}
+                </div>
+
+                {/* AI Duplicate hint when confirmed */}
+                {dupCheck.confirmed && (
+                  <div style={{
+                    padding: '10px 14px', marginBottom: '8px',
+                    background: 'var(--warning-bg)', border: '1px solid rgba(178,94,0,0.2)',
+                    borderRadius: 'var(--radius-sm)', fontSize: '12px', color: 'var(--warning)',
+                    fontWeight: '600',
+                  }}>
+                    ⚠️ Flagged: This application may duplicate an existing one. Officer will be notified.
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
+                  <button
+                    type="button"
+                    onClick={handleCloseModal}
+                    style={{
+                      flex: 1, padding: '12px',
+                      background: 'var(--vanilla)',
+                      border: '1px solid var(--butter)',
+                      borderRadius: 'var(--radius-md)',
+                      fontSize: '14px', fontWeight: '600', cursor: 'pointer',
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    style={{ flex: 1 }}
+                    disabled={dupCheck.loading}
+                  >
+                    {dupCheck.loading ? '🤖 Checking…' : (dupCheck.confirmed ? '⚠️ Submit Anyway →' : 'Submit Application →')}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

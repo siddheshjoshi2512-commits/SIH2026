@@ -4,7 +4,7 @@ from app.core.config import settings
 from app.db.database import engine
 from app.models import domain
 
-from app.api.endpoints import auth, intake, officers, citizens
+from app.api.endpoints import auth, intake, officers, citizens, ai_features
 
 # Create tables (In a real app, use Alembic for migrations instead)
 domain.Base.metadata.create_all(bind=engine)
@@ -17,6 +17,7 @@ with engine.connect() as conn:
         conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS remarks VARCHAR;"))
         conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS citizen_id INTEGER REFERENCES users(id);"))
         conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS department VARCHAR;"))
+        conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS is_flagged_duplicate BOOLEAN DEFAULT FALSE;"))
         conn.commit()
     except Exception as e:
         print("Migration note:", e)
@@ -41,6 +42,7 @@ app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(intake.router, prefix="/api/intake", tags=["intake"])
 app.include_router(officers.router, prefix="/api/officers", tags=["officers"])
 app.include_router(citizens.router, prefix="/api/citizens", tags=["citizens"])
+app.include_router(ai_features.router, prefix="/api/ai", tags=["ai"])
 
 @app.get("/")
 def root():

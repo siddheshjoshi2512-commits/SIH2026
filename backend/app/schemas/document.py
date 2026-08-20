@@ -38,6 +38,7 @@ class DocumentResponse(DocumentBase):
     remarks: Optional[str] = None
     department: Optional[str] = None
     extracted_text: Optional[str] = None
+    is_flagged_duplicate: Optional[bool] = False
     
     assigned_officer_id: Optional[int] = None
     audit_logs: List[AuditLogResponse] = []

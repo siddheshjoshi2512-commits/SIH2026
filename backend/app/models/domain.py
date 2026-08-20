@@ -50,6 +50,7 @@ class Document(Base):
     service_type = Column(String, nullable=True)
     remarks = Column(String, nullable=True)
     department = Column(String, nullable=True)  # Target department for routing
+    is_flagged_duplicate = Column(Boolean, default=False)  # Set when citizen force-submits a detected duplicate
     
     # Tracking uploaders
     citizen_id = Column(Integer, ForeignKey("users.id"), nullable=True)

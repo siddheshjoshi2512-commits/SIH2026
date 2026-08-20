@@ -40,4 +40,5 @@ def process_document(filename: str, content_bytes: bytes, content_type: str = "a
         "language": language,
         "urgency_tier": urgency_results.get("urgency_tier"),
         "statute": urgency_results.get("matched_statute"),
+        "statute_key": urgency_results.get("statute_key"),
     }
