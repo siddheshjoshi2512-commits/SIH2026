@@ -28,7 +28,7 @@ class User(Base):
     department = Column(String, nullable=True)
     is_active = Column(Boolean, default=True)
 
-    documents = relationship("Document", back_populates="assigned_officer")
+    documents = relationship("Document", foreign_keys="[Document.assigned_officer_id]", back_populates="assigned_officer")
 
 class Document(Base):
     __tablename__ = "documents"
@@ -46,10 +46,18 @@ class Document(Base):
     urgency_score = Column(Float, nullable=True) # Statute-driven score
     legal_deadline = Column(DateTime, nullable=True) # Extracted deadline based on rules
     
+    # Application specifics
+    service_type = Column(String, nullable=True)
+    remarks = Column(String, nullable=True)
+    department = Column(String, nullable=True)  # Target department for routing
+    
+    # Tracking uploaders
+    citizen_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    
     # Routing
     assigned_officer_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     
-    assigned_officer = relationship("User", back_populates="documents")
+    assigned_officer = relationship("User", foreign_keys=[assigned_officer_id], back_populates="documents")
     audit_logs = relationship("AuditLog", back_populates="document")
 
 class AuditLog(Base):

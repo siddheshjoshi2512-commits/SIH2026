@@ -9,6 +9,18 @@ from app.api.endpoints import auth, intake, officers, citizens
 # Create tables (In a real app, use Alembic for migrations instead)
 domain.Base.metadata.create_all(bind=engine)
 
+# Temporary migration
+from sqlalchemy import text
+with engine.connect() as conn:
+    try:
+        conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS service_type VARCHAR;"))
+        conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS remarks VARCHAR;"))
+        conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS citizen_id INTEGER REFERENCES users(id);"))
+        conn.execute(text("ALTER TABLE documents ADD COLUMN IF NOT EXISTS department VARCHAR;"))
+        conn.commit()
+    except Exception as e:
+        print("Migration note:", e)
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     description="Backend API for GovFlow - AI Government-File Copilot",
@@ -33,3 +45,10 @@ app.include_router(citizens.router, prefix="/api/citizens", tags=["citizens"])
 @app.get("/")
 def root():
     return {"message": "Welcome to GovFlow API. Visit /docs for Swagger documentation."}
+
+@app.post("/api/dev/reset-db", tags=["dev"])
+def reset_database():
+    """DEV ONLY: Drop all tables and recreate. Wipes all users, documents, audit logs."""
+    domain.Base.metadata.drop_all(bind=engine)
+    domain.Base.metadata.create_all(bind=engine)
+    return {"message": "Database wiped and recreated successfully."}

@@ -110,6 +110,43 @@ function OfficerSidebar({ activeTab, setActiveTab }) {
   );
 }
 
+import anime from 'animejs/lib/anime.es.js';
+
+// ── Urgency Disc Graph ──────────────────────────────────────────────────────
+function UrgencyDisc({ score }) {
+  // Score is 0.0–1.0 from backend; display as percentage out of 100
+  const pct = Math.round(score * 100);
+  const radius = 22;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - score * circumference;
+  
+  let color = 'var(--success)';
+  if (score >= 0.7) color = 'var(--danger)';
+  else if (score >= 0.4) color = 'var(--warning)';
+
+  return (
+    <div style={{ position: 'relative', width: '54px', height: '54px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <svg width="54" height="54" style={{ transform: 'rotate(-90deg)' }}>
+        <circle
+          cx="27" cy="27" r={radius}
+          stroke="rgba(0,0,0,0.06)" strokeWidth="5" fill="none"
+        />
+        <circle
+          cx="27" cy="27" r={radius}
+          stroke={color} strokeWidth="5" fill="none"
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+          style={{ transition: 'stroke-dashoffset 1.5s ease-out' }}
+        />
+      </svg>
+      <div style={{ position: 'absolute', fontSize: '13px', fontWeight: '800', color: 'var(--text-dark)' }}>
+        {pct}%
+      </div>
+    </div>
+  );
+}
+
 // ── Status Badge ────────────────────────────────────────────────────────────
 const STATUS_BADGE = {
   processing:  { cls: 'badge-warning',  label: '⏳ Processing' },
@@ -137,6 +174,26 @@ export default function OfficerDashboard() {
 
   const officerName = localStorage.getItem('full_name') || 'Officer';
 
+  // Scroll to AI result animation
+  const handleScrollToAI = (docId) => {
+    const el = document.getElementById(`ocr-${docId}`);
+    if (el) {
+      anime({
+        targets: document.querySelector('.main-content'),
+        scrollTop: el.offsetTop - 100,
+        duration: 800,
+        easing: 'easeInOutQuad'
+      });
+      anime({
+        targets: el,
+        backgroundColor: ['rgba(200,16,46,0.1)', '#ffffff'],
+        boxShadow: ['0 0 15px rgba(200,16,46,0.3)', '0 2px 8px rgba(0,0,0,0.04)'],
+        duration: 2000,
+        easing: 'easeOutExpo'
+      });
+    }
+  };
+
   // Fetch officer's document queue from backend
   const fetchQueue = async () => {
     setLoading(true);
@@ -154,6 +211,19 @@ export default function OfficerDashboard() {
       if (res.ok) {
         const data = await res.json();
         setDocs(data);
+        
+        // Stagger entrance animation for queue items
+        setTimeout(() => {
+          anime({
+            targets: '.queue-card-animate',
+            translateY: [20, 0],
+            opacity: [0, 1],
+            delay: anime.stagger(100),
+            easing: 'easeOutExpo',
+            duration: 800
+          });
+        }, 100);
+
       } else if (res.status === 401) {
         setQueueError('Session expired. Please log in again.');
       } else {
@@ -284,62 +354,125 @@ export default function OfficerDashboard() {
           </div>
         )}
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {filtered.map(doc => {
             const badge = STATUS_BADGE[doc.status] || { cls: 'badge-info', label: doc.status };
             return (
               <div
                 key={doc.id}
+                className="queue-card-animate"
                 style={{
-                  padding: '20px', borderRadius: 'var(--radius-md)',
+                  opacity: 0,
+                  padding: '24px', borderRadius: 'var(--radius-lg)',
                   background: 'var(--cream)', border: '1px solid var(--butter)',
+                  boxShadow: '0 2px 10px rgba(0,0,0,0.02)'
                 }}
               >
                 {/* Header row */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
-                  <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px', marginBottom: '20px' }}>
+                  <div style={{ flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                      <span style={{ fontSize: '14px', fontWeight: '800', color: 'var(--imperial-dark)' }}>
+                      <span style={{ fontSize: '15px', fontWeight: '800', color: 'var(--imperial-dark)', letterSpacing: '0.5px' }}>
                         {doc.tracking_id}
                       </span>
                       <span className={`badge ${badge.cls}`}>{badge.label}</span>
                     </div>
-                    <div style={{ fontSize: '15px', fontWeight: '700', marginTop: '4px', color: 'var(--text-dark)' }}>
+                    <div style={{ fontSize: '18px', fontWeight: '700', marginTop: '6px', color: 'var(--text-dark)' }}>
                       {doc.filename}
                     </div>
-                    {doc.subject && (
-                      <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: '2px' }}>
-                        Subject: {doc.subject}
+                    {(doc.subject || doc.service_type) && (
+                      <div style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ padding: '2px 8px', background: 'rgba(0,0,0,0.05)', borderRadius: '4px', fontWeight: '600' }}>
+                          {doc.service_type || 'General'}
+                        </span>
+                        {doc.subject}
                       </div>
                     )}
                   </div>
-                  <div style={{ textAlign: 'right', fontSize: '12px', color: 'var(--text-muted)' }}>
-                    {doc.sender_name && <div>From: {doc.sender_name}</div>}
-                    {doc.urgency_score != null && (
-                      <div style={{
-                        marginTop: '4px', fontWeight: '700',
-                        color: doc.urgency_score >= 7 ? 'var(--danger)' : doc.urgency_score >= 4 ? 'var(--warning)' : 'var(--success)',
-                      }}>
-                        Urgency: {doc.urgency_score.toFixed(1)} / 10
-                      </div>
+                  
+                  <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
+                    {doc.sender_name && <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>From: <strong style={{ color: 'var(--text-dark)' }}>{doc.sender_name}</strong></div>}
+                    
+                    {doc.extracted_text && (
+                      <button 
+                        onClick={() => handleScrollToAI(doc.id)}
+                        style={{
+                          background: 'var(--imperial-pale)', color: 'var(--imperial-red)', border: '1px solid var(--imperial-soft)',
+                          padding: '6px 12px', borderRadius: '50px', fontSize: '12px', fontWeight: '700', cursor: 'pointer',
+                          display: 'flex', alignItems: 'center', gap: '4px', transition: 'all 0.2s'
+                        }}
+                      >
+                        🔍 Jump to AI Analysis
+                      </button>
                     )}
                   </div>
                 </div>
 
-                {/* AI extracted text preview */}
+                {/* AI Extracted Panel with Disc Graph */}
                 {doc.extracted_text && (
-                  <div style={{
-                    padding: '10px 14px', background: 'var(--info-bg)', borderRadius: 'var(--radius-sm)',
-                    fontSize: '12px', color: 'var(--info)', marginBottom: '14px',
-                    maxHeight: '72px', overflow: 'hidden', lineHeight: '1.5',
+                  <div id={`ocr-${doc.id}`} style={{
+                    background: 'linear-gradient(135deg, #ffffff 0%, var(--cream) 100%)',
+                    border: '1px solid var(--imperial-soft)',
+                    borderLeft: '4px solid var(--imperial-red)',
+                    padding: '20px 24px',
+                    borderRadius: '0 12px 12px 0',
+                    boxShadow: '0 4px 15px rgba(0,0,0,0.03)',
+                    marginBottom: '24px',
+                    display: 'flex',
+                    gap: '28px',
+                    alignItems: 'flex-start'
                   }}>
-                    <strong>AI Extract:</strong> {doc.extracted_text.slice(0, 200)}{doc.extracted_text.length > 200 ? '…' : ''}
+                    {doc.urgency_score != null && (
+                      <div style={{ 
+                        flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
+                        background: '#ffffff', padding: '14px', borderRadius: '12px',
+                        boxShadow: '0 2px 10px rgba(0,0,0,0.05)', border: '1px solid rgba(200,16,46,0.1)'
+                      }}>
+                        <div style={{ 
+                          fontSize: '13px', textTransform: 'uppercase', color: 'var(--imperial-dark)', 
+                          fontWeight: '800', marginBottom: '12px', letterSpacing: '0.5px' 
+                        }}>
+                          URGENCY: {Math.round(doc.urgency_score * 100)}%
+                        </div>
+                        <UrgencyDisc score={doc.urgency_score} />
+                      </div>
+                    )}
+                    
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                        <span style={{ fontSize: '20px' }}>🤖</span>
+                        <span style={{ fontSize: '15px', fontWeight: '800', color: 'var(--imperial-dark)' }}>GovFlow AI Extraction</span>
+                        <span style={{ fontSize: '10px', background: 'var(--success-bg)', color: 'var(--success)', padding: '4px 10px', borderRadius: '50px', fontWeight: '800', textTransform: 'uppercase' }}>
+                          Verified
+                        </span>
+                        {doc.legal_deadline && (
+                          <span style={{ fontSize: '12px', color: 'var(--danger)', fontWeight: '800', marginLeft: 'auto', background: 'var(--danger-bg)', padding: '4px 12px', borderRadius: '50px' }}>
+                            ⏰ Deadline: {new Date(doc.legal_deadline).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+                      
+                      {doc.remarks && (
+                        <div style={{ marginBottom: '14px', fontSize: '13px', color: 'var(--text-dark)', padding: '10px 14px', background: 'var(--warning-bg)', borderRadius: '8px', borderLeft: '3px solid var(--warning)' }}>
+                          <strong>Citizen Remarks:</strong> {doc.remarks}
+                        </div>
+                      )}
+                      
+                      <div style={{ 
+                        fontSize: '13px', color: 'var(--text-dark)', lineHeight: '1.7', 
+                        fontFamily: '"SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace', 
+                        background: '#ffffff', padding: '16px 20px', borderRadius: '8px', border: '1px solid rgba(0,0,0,0.04)',
+                        maxHeight: '140px', overflowY: 'auto', boxShadow: 'inset 0 2px 6px rgba(0,0,0,0.02)'
+                      }}>
+                        {doc.extracted_text}
+                      </div>
+                    </div>
                   </div>
                 )}
 
                 {/* Status actions (only for pending docs) */}
                 {(doc.status === 'routed' || doc.status === 'processing' || doc.status === 'received') && (
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', borderTop: '1px solid var(--butter)', paddingTop: '16px' }}>
                     <button
                       onClick={() => handleStatusUpdate(doc.id, 'completed')}
                       disabled={updatingId === doc.id}
@@ -444,18 +577,73 @@ export default function OfficerDashboard() {
         )}
 
         {uploadResult && (
-          <div style={{
-            padding: '16px 20px', background: 'var(--success-bg)', border: '1px solid rgba(26,122,74,0.25)',
-            borderRadius: 'var(--radius-md)', marginBottom: '20px',
+          <div id={`upload-result`} style={{
+            background: 'linear-gradient(135deg, #ffffff 0%, var(--cream) 100%)',
+            border: '1px solid var(--imperial-soft)',
+            borderLeft: '5px solid var(--success)',
+            padding: '24px',
+            borderRadius: '0 12px 12px 0',
+            boxShadow: '0 4px 15px rgba(0,0,0,0.04)',
+            marginBottom: '30px',
+            display: 'flex',
+            gap: '30px',
+            alignItems: 'flex-start'
           }}>
-            <div style={{ fontWeight: '700', color: 'var(--success)', marginBottom: '8px' }}>
-              ✅ Document uploaded and processed successfully!
-            </div>
-            <div style={{ fontSize: '13px', color: 'var(--text-dark)' }}>
-              <div><strong>Tracking ID:</strong> {uploadResult.tracking_id}</div>
-              {uploadResult.subject && <div><strong>Subject:</strong> {uploadResult.subject}</div>}
-              {uploadResult.urgency_score != null && <div><strong>Urgency Score:</strong> {uploadResult.urgency_score.toFixed(1)} / 10</div>}
-              <div><strong>Status:</strong> {uploadResult.status}</div>
+            {uploadResult.urgency_score != null && (
+              <div style={{ 
+                flexShrink: 0, display: 'flex', flexDirection: 'column', alignItems: 'center',
+                background: '#ffffff', padding: '16px', borderRadius: '12px',
+                boxShadow: '0 2px 10px rgba(0,0,0,0.05)', border: '1px solid rgba(26,122,74,0.15)'
+              }}>
+                <div style={{ 
+                  fontSize: '14px', textTransform: 'uppercase', color: 'var(--success)', 
+                  fontWeight: '800', marginBottom: '12px', letterSpacing: '1px' 
+                }}>
+                  URGENCY: {Math.round(uploadResult.urgency_score * 100)}%
+                </div>
+                <UrgencyDisc score={uploadResult.urgency_score} />
+              </div>
+            )}
+            
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                <span style={{ fontSize: '24px' }}>✅</span>
+                <span style={{ fontWeight: '800', color: 'var(--success)', fontSize: '18px' }}>
+                  Document Processed Successfully
+                </span>
+              </div>
+              
+              <div style={{ 
+                display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', 
+                marginBottom: '20px', fontSize: '14px', background: 'rgba(255,255,255,0.6)', 
+                padding: '16px', borderRadius: 'var(--radius-md)', border: '1px solid rgba(0,0,0,0.03)'
+              }}>
+                <div><span style={{color:'var(--text-muted)'}}>Tracking ID:</span> <strong style={{ color: 'var(--imperial-dark)' }}>{uploadResult.tracking_id}</strong></div>
+                <div><span style={{color:'var(--text-muted)'}}>Status:</span> <span className="badge badge-info" style={{fontSize:'12px'}}>{uploadResult.status}</span></div>
+                {uploadResult.subject && <div style={{ gridColumn: 'span 2' }}><span style={{color:'var(--text-muted)'}}>Extracted Subject:</span> <strong>{uploadResult.subject}</strong></div>}
+              </div>
+
+              {uploadResult.extracted_text && (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+                    <span style={{ fontSize: '18px' }}>🤖</span>
+                    <span style={{ fontSize: '15px', fontWeight: '800', color: 'var(--imperial-dark)' }}>AI Text Extraction</span>
+                    {uploadResult.legal_deadline && (
+                      <span style={{ fontSize: '12px', color: 'var(--danger)', fontWeight: '800', marginLeft: 'auto', background: 'var(--danger-bg)', padding: '4px 10px', borderRadius: '50px' }}>
+                        ⏰ Deadline: {new Date(uploadResult.legal_deadline).toLocaleDateString()}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ 
+                    fontSize: '13px', color: 'var(--text-dark)', lineHeight: '1.7', 
+                    fontFamily: '"SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace', 
+                    background: '#ffffff', padding: '16px 20px', borderRadius: '8px', border: '1px solid var(--success-bg)',
+                    maxHeight: '150px', overflowY: 'auto', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)'
+                  }}>
+                    {uploadResult.extracted_text}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         )}

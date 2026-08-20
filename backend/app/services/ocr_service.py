@@ -2,10 +2,10 @@ import sys
 from pathlib import Path
 from typing import Dict, Any
 
-# Ensure ml package is in path so we can import it
-ml_path = str(Path(__file__).parent.parent.parent.parent / "ml")
-if ml_path not in sys.path:
-    sys.path.insert(0, ml_path)
+# Ensure project root is in path so we can import the ml package
+root_path = str(Path(__file__).parent.parent.parent.parent)
+if root_path not in sys.path:
+    sys.path.insert(0, root_path)
 
 from ml.ocr_engine import run_ocr
 from ml.extractor import extract_fields

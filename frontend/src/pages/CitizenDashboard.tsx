@@ -34,8 +34,40 @@ export default function CitizenDashboard() {
 
   // Dynamic metrics derived from state
   const activeCount = applications.length;
-  const pendingCount = applications.filter(a => a.status !== 'Approved & Digitally Signed').length;
-  const approvedCount = applications.filter(a => a.status === 'Approved & Digitally Signed').length;
+  const pendingCount = applications.filter(a => a.status !== 'completed' && a.status !== 'rejected').length;
+  const approvedCount = applications.filter(a => a.status === 'completed').length;
+
+  const fetchApplications = async () => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    try {
+      const res = await fetch('/api/citizens/my-applications', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const mapped = data.map((doc: any) => ({
+          id: doc.tracking_id,
+          service: doc.service_type || doc.subject || 'Document Application',
+          dept: 'Government Dept',
+          appliedDate: new Date(doc.upload_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+          slaDaysLeft: doc.legal_deadline ? Math.max(0, Math.ceil((new Date(doc.legal_deadline).getTime() - new Date().getTime()) / (1000 * 3600 * 24))) : 7,
+          slaTotalDays: 7,
+          progressPct: doc.status === 'completed' ? 100 : (doc.status === 'rejected' ? 0 : 50),
+          status: doc.status.charAt(0).toUpperCase() + doc.status.slice(1),
+          badgeClass: doc.status === 'completed' ? 'badge-success' : (doc.status === 'rejected' ? 'badge-danger' : 'badge-info'),
+          officer: doc.assigned_officer_id ? 'Assigned Officer' : 'Pending Assignment',
+        }));
+        setApplications(mapped);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  useEffect(() => {
+    fetchApplications();
+  }, []);
 
   useEffect(() => {
     anime({
@@ -63,71 +95,49 @@ export default function CitizenDashboard() {
       easing: 'easeOutExpo',
       duration: 800,
     });
-  }, [activeTab]);
+  }, [activeTab, applications.length]);
 
   const handleModalSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setUploadError('');
 
-    const newAppId = 'APP-2026-' + Math.floor(1000 + Math.random() * 9000);
-    const today = new Date().toLocaleDateString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-    });
+    // Removed mandatory file check
 
-    // If a document file is attached, upload it to the backend
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    
+    const formData = new FormData();
     if (uploadFile) {
-      const token = localStorage.getItem('token');
-      if (token) {
-        const formData = new FormData();
-        formData.append('file', uploadFile);
-        try {
-          const res = await fetch('/api/intake/upload', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}` },
-            body: formData,
-          });
-          if (!res.ok) {
-            const err = await res.json().catch(() => ({}));
-            setUploadError(`Document upload failed: ${err.detail || 'Please try again.'}`);
-            return;
-          }
-        } catch {
-          setUploadError('Network error during document upload.');
-          return;
-        }
-      }
+      formData.append('file', uploadFile);
     }
-
-    const newApp: Application = {
-      id: newAppId,
-      service: serviceType,
-      dept: 'Pending Assignment',
-      appliedDate: today,
-      slaDaysLeft: 7,
-      slaTotalDays: 7,
-      progressPct: 10,
-      status: 'Submitted',
-      badgeClass: 'badge-info',
-      officer: 'Pending Assignment',
-    };
-
-    setApplications(prev => [newApp, ...prev]);
-    setUploadFile(null);
-    alert(`Application submitted! ID: ${newAppId}`);
-    setShowModal(false);
-
-    setTimeout(() => {
-      anime({
-        targets: '.app-card',
-        translateX: [-30, 0],
-        opacity: [0, 1],
-        delay: anime.stagger(80),
-        easing: 'easeOutExpo',
-        duration: 700,
+    formData.append('service_type', serviceType);
+    formData.append('remarks', remarks);
+    
+    try {
+      const res = await fetch('/api/intake/upload', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
       });
-    }, 80);
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setUploadError(`Document upload failed: ${err.detail || 'Please try again.'}`);
+        return;
+      }
+      
+      const data = await res.json();
+      alert(`Application submitted! ID: ${data.tracking_id}`);
+      
+      setUploadFile(null);
+      setRemarks('');
+      setShowModal(false);
+      
+      // Refresh applications list
+      fetchApplications();
+      
+    } catch {
+      setUploadError('Network error during document upload.');
+    }
   };
 
   return (
@@ -384,11 +394,30 @@ export default function CitizenDashboard() {
                   onChange={e => setServiceType(e.target.value)}
                   style={{ paddingLeft: '16px' }}
                 >
-                  <option value="Income Certificate">Income Certificate (Revenue Dept)</option>
-                  <option value="7/12 Land Record">7/12 Land Ownership Extract</option>
-                  <option value="Caste & Domicile">Caste &amp; Domicile Certificate</option>
-                  <option value="Non-Creamy Layer">Non-Creamy Layer Certificate</option>
-                  <option value="RTI File Application">RTI Public Records Request</option>
+                  <optgroup label="💰 Revenue Department">
+                    <option value="Income Certificate">Income Certificate</option>
+                    <option value="Property Tax Issue">Property Tax Issue</option>
+                  </optgroup>
+                  <optgroup label="🌾 Land Records Department">
+                    <option value="7/12 Land Record">7/12 Land Ownership Extract</option>
+                    <option value="Land Survey Dispute">Land Survey Dispute</option>
+                  </optgroup>
+                  <optgroup label="🤝 Social Welfare Department">
+                    <option value="Caste & Domicile">Caste &amp; Domicile Certificate</option>
+                    <option value="Non-Creamy Layer">Non-Creamy Layer Certificate</option>
+                  </optgroup>
+                  <optgroup label="🏦 Finance Department">
+                    <option value="Bank / Finance Fraud">Bank / Finance Fraud Report</option>
+                    <option value="Scholarship Payment">Scholarship Payment Issue</option>
+                  </optgroup>
+                  <optgroup label="💧 Water Department">
+                    <option value="Water Supply Complaint">Water Supply Complaint</option>
+                    <option value="Sewage / Drainage Issue">Sewage / Drainage Issue</option>
+                  </optgroup>
+                  <optgroup label="📋 General Administration">
+                    <option value="RTI File Application">RTI Public Records Request</option>
+                    <option value="General Grievance">General Grievance</option>
+                  </optgroup>
                 </select>
               </div>
 
@@ -418,7 +447,7 @@ export default function CitizenDashboard() {
 
               {/* Optional document upload */}
               <div className="input-group">
-                <label className="input-label">Attach Supporting Document <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>(optional)</span></label>
+                <label className="input-label">Attach Supporting Document (Optional)</label>
                 <input
                   id="citizen-upload-input"
                   type="file"

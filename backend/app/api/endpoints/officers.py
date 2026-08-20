@@ -13,9 +13,33 @@ def get_officer_queue(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user)
 ):
-    """Get all documents routed to the current officer."""
-    docs = db.query(Document).filter(Document.assigned_officer_id == current_user.id).all()
-    return docs
+    """Get all documents routed to the current officer, plus unassigned docs in their department."""
+    # 1. Fetch already-assigned docs
+    assigned = db.query(Document).filter(Document.assigned_officer_id == current_user.id).all()
+    
+    # 2. Pick up unassigned docs in this officer's department and auto-assign them
+    if current_user.department:
+        unassigned = db.query(Document).filter(
+            Document.assigned_officer_id == None,
+            Document.department == current_user.department
+        ).all()
+        for doc in unassigned:
+            doc.assigned_officer_id = current_user.id
+            doc.status = DocumentStatus.ROUTED
+            db.add(AuditLog(
+                document_id=doc.id,
+                action="AUTO_ASSIGNED",
+                actor_id=current_user.id,
+                details=f"Auto-assigned to officer {current_user.email} on queue access"
+            ))
+        if unassigned:
+            db.commit()
+            for doc in unassigned:
+                db.refresh(doc)
+    else:
+        unassigned = []
+    
+    return assigned + unassigned
 
 @router.put("/{document_id}/status", response_model=DocumentResponse)
 def update_document_status(

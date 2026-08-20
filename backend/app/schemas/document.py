@@ -33,6 +33,12 @@ class DocumentResponse(DocumentBase):
     urgency_score: Optional[float] = None
     legal_deadline: Optional[datetime] = None
     
+    citizen_id: Optional[int] = None
+    service_type: Optional[str] = None
+    remarks: Optional[str] = None
+    department: Optional[str] = None
+    extracted_text: Optional[str] = None
+    
     assigned_officer_id: Optional[int] = None
     audit_logs: List[AuditLogResponse] = []
 
