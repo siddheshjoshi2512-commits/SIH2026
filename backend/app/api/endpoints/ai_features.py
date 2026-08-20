@@ -23,6 +23,7 @@ from app.db.database import get_db
 from app.api.deps import get_current_active_user
 from app.models.domain import User, UserRole
 from app.services.similarity_service import check_citizen_duplicate, get_grouped_queries
+from app.services.chatbot_service import predict_risk
 
 router = APIRouter()
 
@@ -46,6 +47,10 @@ class DuplicateCheckResponse(BaseModel):
     is_duplicate: bool
     similarity_score: float
     matching_doc: Optional[MatchingDoc] = None
+
+
+class ChatbotRequest(BaseModel):
+    text: str
 
 
 # ── Endpoints ──────────────────────────────────────────────────────────────────
@@ -88,3 +93,23 @@ def grouped_queries(
 
     clusters = get_grouped_queries(db)
     return clusters
+
+
+@router.post("/chatbot/analyze")
+def chatbot_analyze(
+    body: ChatbotRequest,
+    current_user: User = Depends(get_current_active_user),
+):
+    """
+    AI Risk Chatbot. Analyzes complaint text and predicts risk level,
+    returning a probability distribution and standard operating procedure protocol.
+    Only callable by OFFICER role users.
+    """
+    if current_user.role != UserRole.OFFICER:
+        raise HTTPException(status_code=403, detail="Only officers can access the risk chatbot.")
+
+    result = predict_risk(body.text)
+    if "error" in result:
+        raise HTTPException(status_code=400, detail=result["error"])
+        
+    return result

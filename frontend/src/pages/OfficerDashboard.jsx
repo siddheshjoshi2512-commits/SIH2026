@@ -10,6 +10,7 @@ function OfficerSidebar({ activeTab, setActiveTab }) {
     { id: 'upload',   label: 'Upload Document',  icon: '📤' },
     { id: 'reviewed', label: 'Reviewed Files',   icon: '✅' },
     { id: 'grouped',  label: 'Grouped Queries',  icon: '🧠' },
+    { id: 'chatbot',  label: 'AI Risk Chatbot',  icon: '💬' },
     { id: 'help',     label: 'Help & Support',   icon: '❓' },
   ];
 
@@ -164,6 +165,12 @@ export default function OfficerDashboard() {
   const [loading, setLoading] = useState(false);
   const [queueError, setQueueError] = useState('');
 
+  // Chatbot state
+  const [chatbotInput, setChatbotInput] = useState('');
+  const [chatbotResult, setChatbotResult] = useState(null);
+  const [chatbotLoading, setChatbotLoading] = useState(false);
+  const [chatbotError, setChatbotError] = useState('');
+
   // Grouped queries state
   const [groupedClusters, setGroupedClusters] = useState([]);
   const [groupedLoading, setGroupedLoading] = useState(false);
@@ -274,6 +281,45 @@ export default function OfficerDashboard() {
       setGroupedError('Network error — is the backend running?');
     } finally {
       setGroupedLoading(false);
+    }
+  };
+
+  // Chatbot submit
+  const handleChatbotSubmit = async (e) => {
+    e.preventDefault();
+    if (!chatbotInput.trim()) return;
+    
+    setChatbotLoading(true);
+    setChatbotError('');
+    setChatbotResult(null);
+    
+    const token = localStorage.getItem('token');
+    if (!token) {
+      setChatbotError('Not authenticated.');
+      setChatbotLoading(false);
+      return;
+    }
+    
+    try {
+      const res = await fetch('/api/ai/chatbot/analyze', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ text: chatbotInput }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setChatbotResult(data);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setChatbotError(err.detail || 'Analysis failed.');
+      }
+    } catch {
+      setChatbotError('Network error — is the backend running?');
+    } finally {
+      setChatbotLoading(false);
     }
   };
 
@@ -906,6 +952,116 @@ export default function OfficerDashboard() {
     </div>
   );
 
+  // ── Chatbot Tab ────────────────────────────────────────────────────────────
+  const renderChatbot = () => (
+    <div>
+      <div style={{ marginBottom: '24px' }}>
+        <h3 style={{ fontSize: '20px', color: 'var(--text-dark)' }}>💬 AI Risk Chatbot</h3>
+        <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginTop: '4px' }}>
+          Paste complaint text to analyze structural threat level and determine triage protocols.
+        </p>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <form onSubmit={handleChatbotSubmit} style={{
+          background: 'var(--cream)', padding: '24px', borderRadius: 'var(--radius-lg)',
+          border: '1px solid var(--butter)'
+        }}>
+          <textarea
+            value={chatbotInput}
+            onChange={(e) => setChatbotInput(e.target.value)}
+            placeholder="📝 Paste complaint details here..."
+            rows="5"
+            style={{
+              width: '100%', padding: '12px 16px', borderRadius: 'var(--radius-md)',
+              border: '1px solid rgba(0,0,0,0.1)', fontSize: '14px', fontFamily: 'inherit',
+              resize: 'vertical', marginBottom: '16px'
+            }}
+          />
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={chatbotLoading || !chatbotInput.trim()}
+            style={{ opacity: (chatbotLoading || !chatbotInput.trim()) ? 0.65 : 1, width: 'auto' }}
+          >
+            {chatbotLoading ? '⏳ Analyzing...' : '🔍 Analyze Risk'}
+          </button>
+        </form>
+
+        {chatbotError && (
+          <div style={{
+            padding: '16px', background: 'var(--danger-bg)', border: '1px solid var(--imperial-soft)',
+            borderRadius: 'var(--radius-md)', color: 'var(--danger)', fontSize: '14px'
+          }}>
+            ⚠️ {chatbotError}
+          </div>
+        )}
+
+        {chatbotResult && (
+          <div style={{
+            background: '#ffffff', border: '1px solid var(--butter)', borderRadius: 'var(--radius-lg)',
+            overflow: 'hidden', boxShadow: '0 4px 15px rgba(0,0,0,0.03)'
+          }}>
+            <div style={{
+              background: 'linear-gradient(135deg, var(--imperial-dark) 0%, var(--imperial-red) 100%)',
+              padding: '20px 24px', color: '#fff'
+            }}>
+              <div style={{ fontSize: '11px', opacity: 0.8, textTransform: 'uppercase', letterSpacing: '1px', fontWeight: '800', marginBottom: '4px' }}>
+                Classification Result
+              </div>
+              <div style={{ fontSize: '24px', fontWeight: '800' }}>
+                [{chatbotResult.prediction}] RISK IDENTIFIED
+              </div>
+            </div>
+            
+            <div style={{ padding: '24px' }}>
+              <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '16px' }}>
+                Confidence Metrics Breakdown
+              </div>
+              
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '24px' }}>
+                {['HIGH', 'MEDIUM', 'LOW'].map(level => {
+                  const prob = chatbotResult.probabilities[level] || 0;
+                  const isMatch = chatbotResult.prediction === level;
+                  let colorClass = level === 'HIGH' ? 'var(--danger)' : level === 'MEDIUM' ? 'var(--warning)' : 'var(--success)';
+                  let bgClass = level === 'HIGH' ? 'var(--danger-bg)' : level === 'MEDIUM' ? 'var(--warning-bg)' : 'var(--success-bg)';
+                  
+                  return (
+                    <div key={level} style={{
+                      background: isMatch ? bgClass : 'var(--cream)',
+                      border: `1px solid ${isMatch ? colorClass : 'var(--butter)'}`,
+                      padding: '16px', borderRadius: 'var(--radius-md)', textAlign: 'center',
+                      transition: 'all 0.2s'
+                    }}>
+                      <div style={{ fontSize: '12px', fontWeight: '800', color: isMatch ? colorClass : 'var(--text-muted)', marginBottom: '8px' }}>
+                        {level}
+                      </div>
+                      <div style={{ fontSize: '22px', fontWeight: '800', color: isMatch ? colorClass : 'var(--text-dark)' }}>
+                        {(prob * 100).toFixed(1)}%
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              
+              <div style={{ borderTop: '1px solid var(--butter)', paddingTop: '20px' }}>
+                <div style={{ fontSize: '13px', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '12px' }}>
+                  Triage Protocol
+                </div>
+                <div style={{
+                  padding: '16px', background: 'var(--info-bg)', borderRadius: 'var(--radius-md)',
+                  borderLeft: '4px solid var(--info)', fontSize: '14px', fontWeight: '600', color: 'var(--text-dark)', lineHeight: '1.5'
+                }}>
+                  {chatbotResult.protocol}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
   // ── Help Tab ───────────────────────────────────────────────────────────────
   const renderHelp = () => (
     <div>
@@ -1025,6 +1181,7 @@ export default function OfficerDashboard() {
             {(activeTab === 'queue' || activeTab === 'reviewed') && renderQueue()}
             {activeTab === 'upload' && renderUpload()}
             {activeTab === 'grouped' && renderGroupedQueries()}
+            {activeTab === 'chatbot' && renderChatbot()}
             {activeTab === 'help' && renderHelp()}
           </div>
         </main>
